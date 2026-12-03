@@ -69,3 +69,45 @@ def test_exact_bearing_concentrates_matching_candidate():
     summary = filter_instance.summary()
     assert summary.map_index == 1
     assert summary.map_probability > 0.8
+
+
+def test_no_activity_model_preserves_mass_in_active_state():
+    filter_instance = JointBeliefFilter(POSITIONS, CONFIG)
+    filter_instance.predict(activity_model=False)
+    filter_instance.update(
+        False,
+        [],
+        1.0,
+        (0.0, -1.0),
+        0.0,
+        [0.8, 0.5, 0.2],
+        [0.01, 0.02, 0.03],
+        [0.1, 0.2, 0.3],
+        activity_model=False,
+    )
+    assert filter_instance.belief.sum() == pytest.approx(1.0)
+    assert np.all(filter_instance.belief[:, 0] == 0.0)
+    assert filter_instance.belief[:, 1].sum() == pytest.approx(1.0)
+
+
+def test_no_position_conditioning_removes_location_reliability_bias():
+    conditioned = JointBeliefFilter(POSITIONS, CONFIG)
+    ablated = JointBeliefFilter(POSITIONS, CONFIG)
+    doa_errors = np.asarray([0.1, 0.2, 0.3])
+    arguments = (
+        True,
+        [],
+        0.0,
+        (0.0, -1.0),
+        0.0,
+        [0.9, 0.5, 0.1],
+        [0.01, 0.02, 0.03],
+        doa_errors,
+    )
+    conditioned.update(*arguments)
+    ablated.update(*arguments, position_conditioning=False)
+    conditioned_position = conditioned.belief.sum(axis=1)
+    ablated_position = ablated.belief.sum(axis=1)
+    assert conditioned_position[0] > conditioned_position[2]
+    assert np.allclose(ablated_position, ablated_position[0])
+    assert np.array_equal(doa_errors, np.asarray([0.1, 0.2, 0.3]))

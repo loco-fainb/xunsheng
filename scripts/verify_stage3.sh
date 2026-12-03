@@ -70,7 +70,7 @@ development_positions = {
 }
 holdout_positions = {
     (12.78, 6.13), (3.82, 3.48), (7.68, -0.62),
-    (1.03, 4.82), (3.38, 5.63),
+    (1.03, 4.82), (3.58, 5.73),
 }
 if development_positions & holdout_positions:
     raise SystemExit('global development/holdout position leakage')

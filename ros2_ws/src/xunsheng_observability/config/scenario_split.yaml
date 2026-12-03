@@ -31,10 +31,10 @@ holdout:
     - {name: source_primary_bedroom_holdout, x: 3.82, y: 3.48}
     - {name: source_south_balcony_holdout, x: 7.68, y: -0.62}
     - {name: source_west_balcony_holdout, x: 1.03, y: 4.82}
-    - {name: source_bathroom_holdout, x: 3.38, y: 5.63}
+    - {name: source_bathroom_holdout, x: 3.58, y: 5.73}
   observation_points:
     - {name: bedroom_two, x: 12.78, y: 6.13}
     - {name: primary_bedroom, x: 3.82, y: 3.48}
     - {name: south_balcony, x: 7.68, y: -0.62}
     - {name: west_balcony, x: 1.03, y: 4.82}
-    - {name: bathroom, x: 3.38, y: 5.63}
+    - {name: bathroom, x: 3.58, y: 5.73}

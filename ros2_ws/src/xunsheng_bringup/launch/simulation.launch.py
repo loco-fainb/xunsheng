@@ -51,6 +51,10 @@ def _make_actions(context):
 
     return [
         SetEnvironmentVariable("GZ_SIM_RESOURCE_PATH", resource_path),
+        # All simulator and bridge processes run in this VM. Binding Gazebo
+        # Transport to loopback prevents transient VMware NIC changes from
+        # flooding the process with multicast errors and starving Nav2 bonds.
+        SetEnvironmentVariable("GZ_IP", "127.0.0.1"),
         SetEnvironmentVariable("LIBGL_ALWAYS_SOFTWARE", "1"),
         SetEnvironmentVariable("GALLIUM_DRIVER", "llvmpipe"),
         IncludeLaunchDescription(

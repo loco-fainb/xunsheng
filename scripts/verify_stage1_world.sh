@@ -26,13 +26,21 @@ server_group=$!
 cleanup() {
   kill -INT -- "-$server_group" 2>/dev/null || true
   for _ in $(seq 1 30); do
-    if ! kill -0 "$server_group" 2>/dev/null; then
+    if ! pgrep -g "$server_group" >/dev/null 2>&1; then
       wait "$server_group" 2>/dev/null || true
       return
     fi
     sleep 0.1
   done
   kill -TERM -- "-$server_group" 2>/dev/null || true
+  for _ in $(seq 1 20); do
+    if ! pgrep -g "$server_group" >/dev/null 2>&1; then
+      wait "$server_group" 2>/dev/null || true
+      return
+    fi
+    sleep 0.1
+  done
+  kill -KILL -- "-$server_group" 2>/dev/null || true
   wait "$server_group" 2>/dev/null || true
 }
 trap cleanup EXIT

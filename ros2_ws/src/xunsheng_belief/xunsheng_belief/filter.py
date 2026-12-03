@@ -75,22 +75,27 @@ class JointBeliefFilter:
                 kernel[:, column] /= total
         return kernel
 
-    def predict(self, moving=False):
+    def predict(self, moving=False, activity_model=True):
         """Apply activity Markov transition and optional position diffusion."""
-        active_to_silent = float(
-            self.config['active_to_silent_probability']
-        )
-        silent_to_active = float(
-            self.config['silent_to_active_probability']
-        )
-        silent = self.belief[:, self.SILENT].copy()
-        active = self.belief[:, self.ACTIVE].copy()
-        self.belief[:, self.SILENT] = (
-            silent * (1.0 - silent_to_active) + active * active_to_silent
-        )
-        self.belief[:, self.ACTIVE] = (
-            silent * silent_to_active + active * (1.0 - active_to_silent)
-        )
+        if activity_model:
+            active_to_silent = float(
+                self.config['active_to_silent_probability']
+            )
+            silent_to_active = float(
+                self.config['silent_to_active_probability']
+            )
+            silent = self.belief[:, self.SILENT].copy()
+            active = self.belief[:, self.ACTIVE].copy()
+            self.belief[:, self.SILENT] = (
+                silent * (1.0 - silent_to_active) + active * active_to_silent
+            )
+            self.belief[:, self.ACTIVE] = (
+                silent * silent_to_active + active * (1.0 - active_to_silent)
+            )
+        else:
+            position = self.belief.sum(axis=1)
+            self.belief[:, self.SILENT] = 0.0
+            self.belief[:, self.ACTIVE] = position
         if moving:
             self.belief = self._moving_kernel @ self.belief
         self._normalize()
@@ -130,11 +135,13 @@ class JointBeliefFilter:
         active_detection_rates,
         false_alarm_rates,
         doa_errors,
+        position_conditioning=True,
+        activity_model=True,
     ):
         """Update with a detection/miss and zero or more relative DOA peaks."""
         active_rates = np.asarray(active_detection_rates, dtype=float)
         false_rates = np.asarray(false_alarm_rates, dtype=float)
-        doa_errors = np.asarray(doa_errors, dtype=float)
+        doa_errors = np.asarray(doa_errors, dtype=float).copy()
         expected_shape = (len(self.positions),)
         for name, values in (
             ('active_detection_rates', active_rates),
@@ -145,6 +152,10 @@ class JointBeliefFilter:
                 raise ValueError(f'{name} must have shape {expected_shape}')
         active_rates = np.clip(active_rates, 0.0, 1.0)
         false_rates = np.clip(false_rates, 0.0, 1.0)
+        if not position_conditioning:
+            active_rates.fill(float(np.mean(active_rates)))
+            false_rates.fill(float(np.mean(false_rates)))
+            doa_errors.fill(float(np.mean(doa_errors)))
         floor = float(self.config['likelihood_floor'])
 
         if detected:
@@ -167,6 +178,10 @@ class JointBeliefFilter:
 
         self.belief[:, self.ACTIVE] *= np.maximum(active_likelihood, floor)
         self.belief[:, self.SILENT] *= np.maximum(silent_likelihood, floor)
+        if not activity_model:
+            position = self.belief.sum(axis=1)
+            self.belief[:, self.SILENT] = 0.0
+            self.belief[:, self.ACTIVE] = position
         self._normalize()
 
     def _normalize(self):

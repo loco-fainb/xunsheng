@@ -17,7 +17,9 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/AcousticObservation.msg"
   "msg/SoundSourceState.msg"
   "msg/BeliefSummary.msg"
+  "msg/BeliefState.msg"
   "msg/ActionDecision.msg"
+  "msg/ActionExecution.msg"
   "srv/QueryObservability.srv"
   DEPENDENCIES builtin_interfaces geometry_msgs std_msgs
 )

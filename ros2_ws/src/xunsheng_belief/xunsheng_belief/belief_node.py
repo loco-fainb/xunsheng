@@ -4,10 +4,12 @@ import math
 from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
-from geometry_msgs.msg import PoseWithCovarianceStamped
+from geometry_msgs.msg import Point, PoseWithCovarianceStamped
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
-from xunsheng_interfaces.msg import AcousticObservation, BeliefSummary
+from xunsheng_interfaces.msg import AcousticObservation, BeliefState
+from xunsheng_interfaces.msg import BeliefSummary
 import yaml
 
 from .filter import JointBeliefFilter
@@ -26,6 +28,8 @@ class BeliefNode(Node):
         self.declare_parameter('config_file', str(default_config))
         self.declare_parameter('observability_map', '')
         self.declare_parameter('moving_source', False)
+        self.declare_parameter('position_conditioning', True)
+        self.declare_parameter('activity_model', True)
         map_file = str(self.get_parameter('observability_map').value)
         if not map_file:
             raise ValueError('observability_map parameter is required')
@@ -39,6 +43,12 @@ class BeliefNode(Node):
             self._config,
         )
         self._moving = bool(self.get_parameter('moving_source').value)
+        self._position_conditioning = bool(
+            self.get_parameter('position_conditioning').value
+        )
+        self._activity_model = bool(
+            self.get_parameter('activity_model').value
+        )
         self._pose = None
         self._update_id = 0
         self.create_subscription(
@@ -56,6 +66,11 @@ class BeliefNode(Node):
         self._publisher = self.create_publisher(
             BeliefSummary,
             '/belief/summary',
+            10,
+        )
+        self._state_publisher = self.create_publisher(
+            BeliefState,
+            '/belief/state',
             10,
         )
         self.get_logger().info(
@@ -85,7 +100,10 @@ class BeliefNode(Node):
             (peak.bearing_rad, peak.strength, peak.confidence)
             for peak in message.peaks
         ]
-        self._filter.predict(moving=self._moving)
+        self._filter.predict(
+            moving=self._moving,
+            activity_model=self._activity_model,
+        )
         self._filter.update(
             message.detected,
             peaks,
@@ -95,6 +113,8 @@ class BeliefNode(Node):
             statistics_data['active_detection_rates'],
             statistics_data['false_alarm_rates'],
             statistics_data['doa_errors'],
+            position_conditioning=self._position_conditioning,
+            activity_model=self._activity_model,
         )
         summary = self._filter.summary(
             float(self._config['credible_mass'])
@@ -113,6 +133,18 @@ class BeliefNode(Node):
             summary.credible_count * float(self._config['candidate_area_m2'])
         )
         self._publisher.publish(output)
+
+        state = BeliefState()
+        state.header = output.header
+        state.update_id = self._update_id
+        for position in self._adapter.positions:
+            point = Point()
+            point.x = float(position[0])
+            point.y = float(position[1])
+            state.positions.append(point)
+        state.silent_probabilities = self._filter.belief[:, 0].tolist()
+        state.active_probabilities = self._filter.belief[:, 1].tolist()
+        self._state_publisher.publish(state)
         self._update_id += 1
 
 
@@ -121,11 +153,12 @@ def main(args=None):
     node = BeliefNode()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':

@@ -27,13 +27,21 @@ launch_group=$!
 cleanup() {
   kill -INT -- "-$launch_group" 2>/dev/null || true
   for _ in $(seq 1 50); do
-    if ! kill -0 "$launch_group" 2>/dev/null; then
+    if ! pgrep -g "$launch_group" >/dev/null 2>&1; then
       wait "$launch_group" 2>/dev/null || true
       return
     fi
     sleep 0.1
   done
   kill -TERM -- "-$launch_group" 2>/dev/null || true
+  for _ in $(seq 1 20); do
+    if ! pgrep -g "$launch_group" >/dev/null 2>&1; then
+      wait "$launch_group" 2>/dev/null || true
+      return
+    fi
+    sleep 0.1
+  done
+  kill -KILL -- "-$launch_group" 2>/dev/null || true
   wait "$launch_group" 2>/dev/null || true
 }
 trap cleanup EXIT
