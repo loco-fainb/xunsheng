@@ -1,0 +1,40 @@
+version: 1
+frame_id: map
+samples_per_state: 2500
+
+# Only the development section may be consumed by the map generator.
+development:
+  sources:
+    - {name: source_kitchen_dev, x: 4.32, y: 6.82}
+    - {name: source_dining_dev, x: 8.73, y: 6.48}
+    - {name: source_entrance_dev, x: 9.52, y: 7.72}
+    - {name: source_bedroom_one_dev, x: 10.12, y: 3.48}
+    - {name: source_living_room_dev, x: 7.98, y: 3.32}
+    - {name: source_corridor_dev, x: 8.62, y: 5.98}
+    - {name: source_living_west_dev, x: 4.88, y: 5.02}
+    - {name: source_living_east_dev, x: 9.48, y: 6.08}
+  observation_points:
+    - {name: dining, x: 8.73, y: 6.48}
+    - {name: entrance, x: 9.52, y: 7.72}
+    - {name: bedroom_one, x: 10.12, y: 3.48}
+    - {name: kitchen, x: 4.32, y: 6.82}
+    - {name: living_room, x: 7.98, y: 3.32}
+    - {name: corridor, x: 8.62, y: 5.98}
+    - {name: living_west, x: 4.88, y: 5.02}
+    - {name: living_east, x: 9.48, y: 6.08}
+
+# These positions are used only for isolation checks and later evaluation.
+# They must never appear as generated observability-map records.
+holdout:
+  sources:
+    - {name: source_bedroom_two_holdout, x: 12.78, y: 6.13}
+    - {name: source_primary_bedroom_holdout, x: 3.82, y: 3.48}
+    - {name: source_south_balcony_holdout, x: 7.68, y: -0.62}
+    - {name: source_west_balcony_holdout, x: 1.03, y: 4.82}
+    - {name: source_bathroom_holdout, x: 3.38, y: 5.63}
+  observation_points:
+    - {name: bedroom_two, x: 12.78, y: 6.13}
+    - {name: primary_bedroom, x: 3.82, y: 3.48}
+    - {name: south_balcony, x: 7.68, y: -0.62}
+    - {name: west_balcony, x: 1.03, y: 4.82}
+    - {name: bathroom, x: 3.38, y: 5.63}

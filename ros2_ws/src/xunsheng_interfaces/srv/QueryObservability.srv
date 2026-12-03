@@ -1,0 +1,18 @@
+# Query by a planned observer pose and one hypothetical source position.
+geometry_msgs/Point observer_position
+geometry_msgs/Point source_position
+float32 max_observer_distance_m
+float32 max_source_distance_m
+---
+bool found
+string scenario_name
+geometry_msgs/Point matched_observer_position
+geometry_msgs/Point matched_source_position
+float32 observer_distance_m
+float32 source_distance_m
+float32 active_detection_rate
+float32 false_alarm_rate
+float32 median_doa_error_rad
+float32 mean_peak_count
+float32 mean_quality
+float32 settling_time_s

@@ -1,0 +1,167 @@
+# gz topic published by the simulator core
+- ros_topic_name: "clock"
+  gz_topic_name: "clock"
+  ros_type_name: "rosgraph_msgs/msg/Clock"
+  gz_type_name: "gz.msgs.Clock"
+  direction: GZ_TO_ROS
+
+# gz topic published by JointState plugin
+- ros_topic_name: "joint_states"
+  gz_topic_name: "joint_states"
+  ros_type_name: "sensor_msgs/msg/JointState"
+  gz_type_name: "gz.msgs.Model"
+  direction: GZ_TO_ROS
+
+# IMU (gz imu sensor -> ROS). Needs the world-level gz-sim-imu-system (see
+# urdf/plugins.xacro). Orientation enabled in sim (true attitude); the physical
+# gyro has none. IMU fusion is off in config/ekf.yaml for now.
+- ros_topic_name: "imu"
+  gz_topic_name: "imu"
+  ros_type_name: "sensor_msgs/msg/Imu"
+  gz_type_name: "gz.msgs.IMU"
+  direction: GZ_TO_ROS
+
+# Canonical odometry: whichever source odom_source selects (urdf/plugins.xacro)
+# publishes gz /odom -> ROS /odom. Default (truth) is the ground-truth pose.
+- ros_topic_name: "odom"
+  gz_topic_name: "odom"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS
+
+# The NON-canonical odom source, always published for wheel-slip comparison:
+# in truth mode the wheel odom is on /odom_wheel; in wheel mode the ground truth
+# is on /odom_truth (the other stays empty that run). A slip detector diffs the
+# wheel vs the ground-truth stream. See urdf/plugins.xacro for the topic map.
+- ros_topic_name: "odom_wheel"
+  gz_topic_name: "odom_wheel"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "odom_truth"
+  gz_topic_name: "odom_truth"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS
+
+# gz topic published by DiffDrive plugin
+- ros_topic_name: "tf"
+  gz_topic_name: "tf"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+# gz topic subscribed to by DiffDrive plugin
+- ros_topic_name: "cmd_vel"
+  gz_topic_name: "cmd_vel"
+  ros_type_name: "geometry_msgs/msg/Twist"
+  gz_type_name: "gz.msgs.Twist"
+  direction: ROS_TO_GZ
+
+# gz topic published by Sensors plugin
+- ros_topic_name: "scan"
+  gz_topic_name: "scan"
+  ros_type_name: "sensor_msgs/msg/LaserScan"
+  gz_type_name: "gz.msgs.LaserScan"
+  direction: GZ_TO_ROS
+
+# Front bumper contact sensors (gz contact -> ROS). Note: this is the sim-only
+# representation; the physical robot publishes /bumper (vacuum_ros2_bridge/Bumper).
+#
+# gz-sim ignores a contact sensor's <topic> and publishes ONLY to the auto-scoped
+# name below, so gz_topic_name must be the full scoped path. It couples to:
+#   world "semnav_apartment" - 见 semnav_bringup/scripts/generate_world.py
+#   model "xunsheng_robot"   - 见 xunsheng_bringup 的仿真启动文件
+#   ⚠️ 改 world 名或 ROBOT_MODEL 必须同步改下面两条路径，否则此桥静默收不到数据
+#   link  "base_footprint" - the canonical root after fixed-joint lumping
+# The world must also load gz-sim-contact-system or these stay silent (see
+# urdf/plugins.xacro). 若改动碰撞顺序，需按该文件注释里的命令重新生成名字。
+- ros_topic_name: "bumper_left/contact"
+  gz_topic_name: "/world/semnav_apartment/model/xunsheng_robot/link/base_footprint/sensor/bumper_left/contact"
+  ros_type_name: "ros_gz_interfaces/msg/Contacts"
+  gz_type_name: "gz.msgs.Contacts"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "bumper_right/contact"
+  gz_topic_name: "/world/semnav_apartment/model/xunsheng_robot/link/base_footprint/sensor/bumper_right/contact"
+  ros_type_name: "ros_gz_interfaces/msg/Contacts"
+  gz_type_name: "gz.msgs.Contacts"
+  direction: GZ_TO_ROS
+
+# Side distance sensors (single-ray gpu_lidar -> ROS). Sim representation of the
+# short-range side wall sensors; on the physical robot these are ToF distance
+# sensors (vacuum_ros2_bridge, sensor_msgs/Range). gz honours the sensor <topic>,
+# so the gz topic is the plain name set in urdf/plugins.xacro.
+- ros_topic_name: "range_left"
+  gz_topic_name: "range_left"
+  ros_type_name: "sensor_msgs/msg/LaserScan"
+  gz_type_name: "gz.msgs.LaserScan"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "range_right"
+  gz_topic_name: "range_right"
+  ros_type_name: "sensor_msgs/msg/LaserScan"
+  gz_type_name: "gz.msgs.LaserScan"
+  direction: GZ_TO_ROS
+
+# Front multizone ToF depth sensor (16x8 gpu_lidar -> PointCloud2). Sim of two
+# VL53L7CX ToF arrays; gz publishes the point grid on tof_front/points. On the
+# physical robot these are per-zone ToF ranges.
+- ros_topic_name: "tof_front/points"
+  gz_topic_name: "tof_front/points"
+  ros_type_name: "sensor_msgs/msg/PointCloud2"
+  gz_type_name: "gz.msgs.PointCloudPacked"
+  direction: GZ_TO_ROS
+
+# Front stereo cameras (gz camera -> ROS Image + CameraInfo). OV5647-equivalent
+# RGB, VGA, wide FoV, for obstacle recognition / future stereo depth. gz derives
+# the camera_info topic from the image topic (.../image -> .../camera_info).
+- ros_topic_name: "camera_left/image"
+  gz_topic_name: "camera_left/image"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "camera_left/camera_info"
+  gz_topic_name: "camera_left/camera_info"
+  ros_type_name: "sensor_msgs/msg/CameraInfo"
+  gz_type_name: "gz.msgs.CameraInfo"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "camera_right/image"
+  gz_topic_name: "camera_right/image"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "camera_right/camera_info"
+  gz_topic_name: "camera_right/camera_info"
+  ros_type_name: "sensor_msgs/msg/CameraInfo"
+  gz_type_name: "gz.msgs.CameraInfo"
+  direction: GZ_TO_ROS
+
+# Depth camera (gz depth_camera sensor -> ROS Image 32FC1 + CameraInfo).
+# 话题名以 gz 实际广告为准（从 gazebo 日志确认，不是猜测）：
+#   [DepthCameraSensor.cc:283] Depth images ... advertised on [depth_camera]
+#   [CameraSensor.cc:695]      Camera info  ... advertised on [/camera_info]
+#   [DepthCameraSensor.cc:311] Points       ... advertised on [depth_camera/points]
+# 即：深度图在传感器名本身 "depth_camera"（不是 depth_camera/depth，
+# 后者不存在，照 RGB 的 image 后缀去猜会拿不到数据）。
+#
+# 32FC1：每像素是沿光轴的米数，不是 R8G8B8。桥接时 ros_type 仍用
+# sensor_msgs/msg/Image，编码由 gz 填；若桥接类型不对会静默丢帧。
+# 验证：ros2 topic echo /depth_camera/depth --once --field encoding  -> "32FC1"
+- ros_topic_name: "depth_camera/depth"
+  gz_topic_name: "depth_camera"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+
+# 深度相机 CameraInfo。gz 把它广告在 "/camera_info"（无传感器名前缀，
+# 因为 <optical_frame_id> 让 gz 走了相机默认命名）。这里用绝对路径桥接。
+- ros_topic_name: "depth_camera/camera_info"
+  gz_topic_name: "/camera_info"
+  ros_type_name: "sensor_msgs/msg/CameraInfo"
+  gz_type_name: "gz.msgs.CameraInfo"
+  direction: GZ_TO_ROS

@@ -1,0 +1,56 @@
+"""Launch deterministic source truth and the task-level observation model."""
+
+from pathlib import Path
+
+from ament_index_python.packages import get_package_share_path
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
+
+
+DEFAULT_MAP = (
+    Path.home() / 'xunsheng' / 'existing_map'
+    / 'apartment_v9_furnished_map.yaml'
+)
+
+
+def generate_launch_description():
+    acoustics_config = (
+        get_package_share_path('xunsheng_acoustics')
+        / 'config' / 'acoustic_model.yaml'
+    )
+    source_config = (
+        get_package_share_path('xunsheng_sim')
+        / 'config' / 'source_scenarios.yaml'
+    )
+    return LaunchDescription([
+        DeclareLaunchArgument(
+            'scenario', default_value='static_door_development'
+        ),
+        DeclareLaunchArgument('seed', default_value='20261203'),
+        DeclareLaunchArgument('map', default_value=str(DEFAULT_MAP)),
+        DeclareLaunchArgument('use_sim_time', default_value='false'),
+        Node(
+            package='xunsheng_sim',
+            executable='source_truth_node',
+            output='screen',
+            parameters=[{
+                'config_file': str(source_config),
+                'scenario': LaunchConfiguration('scenario'),
+                'use_sim_time': LaunchConfiguration('use_sim_time'),
+            }],
+        ),
+        Node(
+            package='xunsheng_acoustics',
+            executable='observation_node',
+            output='screen',
+            parameters=[{
+                'config_file': str(acoustics_config),
+                'map_yaml': LaunchConfiguration('map'),
+                'seed': ParameterValue(LaunchConfiguration('seed'), value_type=int),
+                'use_sim_time': LaunchConfiguration('use_sim_time'),
+            }],
+        ),
+    ])

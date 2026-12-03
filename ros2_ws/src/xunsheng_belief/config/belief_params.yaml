@@ -1,0 +1,13 @@
+version: 1
+initial_activity_probability: 0.50
+active_to_silent_probability: 0.12
+silent_to_active_probability: 0.18
+likelihood_floor: 1.0e-9
+minimum_doa_error_rad: 0.08
+maximum_doa_kappa: 100.0
+credible_mass: 0.95
+candidate_area_m2: 1.0
+moving_transition:
+  self_weight: 0.65
+  sigma_m: 2.0
+  maximum_step_m: 4.5

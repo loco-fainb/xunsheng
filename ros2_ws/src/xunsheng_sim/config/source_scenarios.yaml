@@ -1,0 +1,38 @@
+version: 1
+frame_id: map
+publish_rate_hz: 5.0
+default_scenario: static_door_development
+
+# Activity segments repeat in order. Keeping the schedule deterministic lets
+# paired policies receive exactly the same active/silent truth sequence.
+activity_patterns:
+  short_silence:
+    - {active: true, duration_s: 6.0}
+    - {active: false, duration_s: 3.0}
+  long_silence:
+    - {active: true, duration_s: 8.0}
+    - {active: false, duration_s: 12.0}
+
+scenarios:
+  static_door_development:
+    source_id: 1
+    motion: static
+    position: {x: 4.32, y: 6.82, z: 0.75}
+    activity_pattern: short_silence
+
+  static_door_holdout:
+    source_id: 2
+    motion: static
+    position: {x: 12.78, y: 6.13, z: 0.75}
+    activity_pattern: long_silence
+
+  moving_extension:
+    source_id: 3
+    motion: moving
+    speed_mps: 0.35
+    loop: ping_pong
+    waypoints:
+      - {x: 8.62, y: 5.98, z: 0.75}
+      - {x: 7.98, y: 3.32, z: 0.75}
+      - {x: 4.88, y: 5.02, z: 0.75}
+    activity_pattern: short_silence

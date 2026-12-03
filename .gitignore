@@ -1,0 +1,22 @@
+# ROS 2 / colcon outputs
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Experiment outputs (keep directory documentation/configuration tracked)
+results/*
+!results/README.md
+bags/*
+!bags/README.md
+logs/
+
+# Editors and OS metadata
+.vscode/
+.idea/
+*~
+.DS_Store

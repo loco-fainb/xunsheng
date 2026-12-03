@@ -1,0 +1,43 @@
+version: 1
+seed: 20261203
+observation_rate_hz: 2.0
+settling_time_s: 1.5
+stationary_linear_threshold_mps: 0.03
+stationary_angular_threshold_rps: 0.05
+
+# The model is deliberately task-level, not a claim of pressure-wave fidelity.
+# Intercepts are logits. Distance decay is applied in metres.
+conditions:
+  los:
+    detection_intercept: 3.25
+    distance_decay_per_m: 0.22
+    doa_kappa: 75.0
+    base_quality: 0.92
+    reflection_probability: 0.18
+    clutter_probability: 0.08
+    false_alarm_probability: 0.015
+  nlos:
+    detection_intercept: 1.15
+    distance_decay_per_m: 0.26
+    doa_kappa: 7.0
+    base_quality: 0.56
+    reflection_probability: 0.82
+    clutter_probability: 0.28
+    false_alarm_probability: 0.040
+
+motion:
+  linear_detection_penalty_per_mps: 3.2
+  angular_detection_penalty_per_rps: 1.4
+  false_alarm_linear_gain_per_mps: 0.20
+  false_alarm_angular_gain_per_rps: 0.08
+  doa_kappa_linear_decay_per_mps: 2.5
+  doa_kappa_angular_decay_per_rps: 1.2
+  quality_linear_penalty_per_mps: 0.35
+  quality_angular_penalty_per_rps: 0.12
+
+peaks:
+  maximum_count: 3
+  reflection_offset_mean_rad: 0.95
+  reflection_offset_std_rad: 0.22
+  clutter_strength_range: [0.12, 0.42]
+  minimum_confidence: 0.05
