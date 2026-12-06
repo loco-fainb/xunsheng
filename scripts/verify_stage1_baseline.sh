@@ -59,6 +59,14 @@ if ! ros2 lifecycle get /bt_navigator 2>/dev/null | rg -q active; then
   exit 1
 fi
 
+for manager in lifecycle_manager_localization lifecycle_manager_navigation; do
+  bond_timeout="$(ros2 param get "/$manager" bond_timeout 2>/dev/null)"
+  if ! rg -q 'Double value is: 30(\.0+)?$' <<< "$bond_timeout"; then
+    echo "$manager did not receive the 30 s bond timeout: $bond_timeout" >&2
+    exit 1
+  fi
+done
+
 ros2 run xunsheng_eval navigation_baseline \
   --ros-args -p use_sim_time:=true -- \
   --goal-timeout 900 --output "$result_json" | tee "$run_log"
@@ -75,3 +83,9 @@ print(
     f"({report['success_rate']:.1%}) in {report['elapsed_wall_s']:.1f}s."
 )
 PY
+
+if rg -q 'CRITICAL FAILURE: SERVER .* IS DOWN' "$stack_log"; then
+  echo "Nav2 lifecycle manager reported a critical bond failure" >&2
+  rg 'CRITICAL FAILURE: SERVER .* IS DOWN' "$stack_log" >&2
+  exit 1
+fi

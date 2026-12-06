@@ -17,6 +17,21 @@ from nav_msgs.msg import Odometry
 from rclpy.utilities import remove_ros_args
 
 
+def acceptance_still_possible(successes, attempted, total, threshold=0.95):
+    """Return whether all remaining legs could still satisfy the gate."""
+    remaining = total - attempted
+    return (successes + remaining) / total >= threshold
+
+
+def prepare_next_leg(navigator, index, total, settle_s, sleep_fn=time.sleep):
+    """Clear transient costmaps and settle before another navigation leg."""
+    if index >= total:
+        return False
+    navigator.clearAllCostmaps()
+    sleep_fn(max(0.0, settle_s))
+    return True
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--goals", type=Path, default=None)
@@ -26,6 +41,12 @@ def main() -> None:
         help="Comma-separated goal names; default runs all frozen goals.",
     )
     parser.add_argument("--goal-timeout", type=float, default=240.0)
+    parser.add_argument(
+        "--inter-goal-settle",
+        type=float,
+        default=3.0,
+        help="Wall-clock seconds to rebuild cleared costmaps between legs.",
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(remove_ros_args(args=sys.argv)[1:])
 
@@ -80,6 +101,7 @@ def main() -> None:
     navigator.waitUntilNav2Active(localizer="amcl")
     run_started = time.monotonic()
     legs = []
+    abort_reason = None
 
     for index, goal_data in enumerate(goals, start=1):
         goal = PoseStamped()
@@ -98,6 +120,7 @@ def main() -> None:
         )
         started = time.monotonic()
         timed_out = False
+        cancel_completed = None
         navigator.goToPose(goal)
         while not navigator.isTaskComplete():
             if time.monotonic() - started > args.goal_timeout:
@@ -106,13 +129,19 @@ def main() -> None:
                 cancel_started = time.monotonic()
                 while (
                     not navigator.isTaskComplete()
-                    and time.monotonic() - cancel_started < 10.0
+                    and time.monotonic() - cancel_started < 30.0
                 ):
                     time.sleep(0.1)
+                cancel_completed = navigator.isTaskComplete()
                 break
             time.sleep(0.1)
 
-        result = navigator.getResult()
+        task_complete = navigator.isTaskComplete()
+        result = (
+            str(navigator.getResult())
+            if task_complete
+            else "CANCEL_PENDING"
+        )
         elapsed = time.monotonic() - started
         position = None
         error = None
@@ -124,7 +153,7 @@ def main() -> None:
 
         succeeded = (
             not timed_out
-            and result == TaskResult.SUCCEEDED
+            and result == str(TaskResult.SUCCEEDED)
             and error is not None
             and error <= tolerance
         )
@@ -132,8 +161,9 @@ def main() -> None:
             "index": index,
             "name": goal_data["name"],
             "goal": [goal.pose.position.x, goal.pose.position.y, yaw],
-            "result": str(result),
+            "result": result,
             "timed_out": timed_out,
+            "cancel_completed": cancel_completed,
             "succeeded": succeeded,
             "elapsed_wall_s": elapsed,
             "final_map_position": position,
@@ -143,15 +173,41 @@ def main() -> None:
         marker = "PASS" if succeeded else "FAIL"
         error_text = "n/a" if error is None else f"{error:.3f}m"
         print(f"  {marker}: {elapsed:.1f}s, error={error_text}", flush=True)
+        if not succeeded:
+            abort_reason = (
+                f"stopped after failed leg {index} ({goal_data['name']}); "
+                f"the {len(goals)}-goal >=95% gate is no longer reachable"
+            )
+            print(f"  ABORT: {abort_reason}", flush=True)
+            if not acceptance_still_possible(
+                successes=sum(int(leg["succeeded"]) for leg in legs),
+                attempted=len(legs),
+                total=len(goals),
+            ):
+                break
+        else:
+            # Long multi-room runs otherwise retain transient laser markings
+            # from the previous room. Rebuild both dynamic costmaps at the
+            # stationary reached pose before planning the next leg.
+            prepare_next_leg(
+                navigator,
+                index,
+                len(goals),
+                args.inter_goal_settle,
+            )
 
     successes = sum(int(leg["succeeded"]) for leg in legs)
-    total = len(legs)
+    total = len(goals)
     report = {
         "configuration": str(goals_path),
         "goal_tolerance_m": tolerance,
         "successes": successes,
         "total": total,
+        "attempted": len(legs),
         "success_rate": successes / total if total else 0.0,
+        "aborted_early": abort_reason is not None,
+        "abort_reason": abort_reason,
+        "inter_goal_settle_s": args.inter_goal_settle,
         "elapsed_wall_s": time.monotonic() - run_started,
         "legs": legs,
     }

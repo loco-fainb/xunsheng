@@ -4,10 +4,18 @@ from pathlib import Path
 
 from ament_index_python.packages import get_package_share_path
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
+from launch.actions import DeclareLaunchArgument, GroupAction
+from launch.actions import IncludeLaunchDescription, TimerAction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
-from launch_ros.actions import Node
+from launch_ros.actions import Node, SetParameter
+
+
+# The VM runs Gazebo in software rendering on four vCPUs. Under sustained
+# navigation load, ROS callbacks can be delayed beyond Nav2's 4 s default bond
+# timeout even though the managed process is healthy. Keep bond monitoring, but
+# give both lifecycle managers a bounded tolerance for this measured jitter.
+LIFECYCLE_BOND_TIMEOUT_S = 30.0
 
 
 def generate_launch_description() -> LaunchDescription:
@@ -35,17 +43,25 @@ def generate_launch_description() -> LaunchDescription:
         }.items(),
     )
 
-    localization = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            str(nav2_share / "launch" / "localization_launch.py")
-        ),
-        launch_arguments={
-            "use_sim_time": "true",
-            "autostart": "true",
-            "use_composition": "False",
-            "map": map_yaml,
-            "params_file": str(params),
-        }.items(),
+    localization = GroupAction(
+        actions=[
+            SetParameter(
+                name="bond_timeout",
+                value=LIFECYCLE_BOND_TIMEOUT_S,
+            ),
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(
+                    str(nav2_share / "launch" / "localization_launch.py")
+                ),
+                launch_arguments={
+                    "use_sim_time": "true",
+                    "autostart": "true",
+                    "use_composition": "False",
+                    "map": map_yaml,
+                    "params_file": str(params),
+                }.items(),
+            ),
+        ],
     )
 
     initial_pose = Node(
@@ -57,16 +73,24 @@ def generate_launch_description() -> LaunchDescription:
         parameters=[{"use_sim_time": True}],
     )
 
-    navigation = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            str(nav2_share / "launch" / "navigation_launch.py")
-        ),
-        launch_arguments={
-            "use_sim_time": "true",
-            "autostart": "true",
-            "use_composition": "False",
-            "params_file": str(params),
-        }.items(),
+    navigation = GroupAction(
+        actions=[
+            SetParameter(
+                name="bond_timeout",
+                value=LIFECYCLE_BOND_TIMEOUT_S,
+            ),
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(
+                    str(nav2_share / "launch" / "navigation_launch.py")
+                ),
+                launch_arguments={
+                    "use_sim_time": "true",
+                    "autostart": "true",
+                    "use_composition": "False",
+                    "params_file": str(params),
+                }.items(),
+            ),
+        ],
     )
 
     return LaunchDescription(
