@@ -66,6 +66,14 @@
   gz_type_name: "gz.msgs.LaserScan"
   direction: GZ_TO_ROS
 
+# Simulation-only active acoustic echo ranges. The simulator exposes
+# first-return time-of-flight as a 2-D scan for online mapping.
+- ros_topic_name: "acoustic_echo_scan"
+  gz_topic_name: "acoustic_echo_scan"
+  ros_type_name: "sensor_msgs/msg/LaserScan"
+  gz_type_name: "gz.msgs.LaserScan"
+  direction: GZ_TO_ROS
+
 # Front bumper contact sensors (gz contact -> ROS). Note: this is the sim-only
 # representation; the physical robot publishes /bumper (vacuum_ros2_bridge/Bumper).
 #

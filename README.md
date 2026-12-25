@@ -52,6 +52,42 @@ bash scripts/verify_stage0.sh
 要求 negate 为 0、分辨率为有限正数、像素为最大灰度 255 的二进制 P5。
 读取器只消费最大灰度后的一个分隔字节，首像素即使是空格或换行也会保留。
 
+## 阶段8A在线声学测距建图（先于目标寻源）
+
+当前先独立开发和验收建图。此模式不启动声源真值节点、目标声音观测器或寻源策略，不读取 `existing_map/`。小车使用轮式里程计、Gazebo 主动回波扫描、`slam_toolbox` 在线建图和未知区域前沿探索。隐藏参考地图只由离线评测器读取。
+
+```bash
+cd /home/rufus-dargon/xunsheng
+source /opt/ros/jazzy/setup.bash
+source ros2_ws/install/setup.bash
+xvfb-run -a -s "-screen 0 1280x1024x24" \
+  ros2 launch xunsheng_mapping online_acoustic_mapping.launch.py \
+  x_pose:=7.15 y_pose:=5.50 yaw_pose:=1.5708 \
+  max_simulation_seconds:=900 \
+  map_output:=$PWD/results/stage8/acoustic_mapping/online_map
+```
+
+Gazebo scan 插件需要 X server，因此无桌面执行时通过 `xvfb-run` 提供虚拟显示。扫描从 `/acoustic_echo_scan` 输入 slam_toolbox 和 Nav2。在线产物默认含 `online_map.yaml`、`online_map.pgm` 和 `online_map.run.json`。完成后用实验启动时相同的初始位姿做离线对齐：
+
+```bash
+PYTHONPATH=ros2_ws/src/xunsheng_mapping \
+python3 -m xunsheng_mapping.compare_maps \
+  existing_map/apartment_v9_furnished_map.yaml \
+  results/stage8/acoustic_mapping/online_map.yaml \
+  --initial-pose 7.15 5.50 1.5708 \
+  --output results/stage8/acoustic_mapping/map_comparison.json
+```
+
+先运行静态验收：
+
+```bash
+bash scripts/verify_online_mapping.sh
+```
+
+**仿真边界**：当前主动回波是 Gazebo 几何首回波测距抽象，720 个方向、12 m 量程并加测距噪声。它没有真实声压波、频率吸收、房间脉冲响应和混响多径。方法调研及边界见 `ros2_ws/src/xunsheng_mapping/docs/method_references.md`。后续目标声音监听和寻源会等建图单独验收后再接入。
+
+首轮建图联调的离线评分为参考已知区域覆盖率 47.7%、occupied IoU 0.273。复核发现前沿目标坐标曾错误翻转 `OccupancyGrid` 的行方向，现已修正并增加回归测试。修复后的第二轮 180 秒实验覆盖率为 56.0%，occupied IoU 为 0.339，free IoU 为 0.867。建图仍未达到高相似度目标，后续要重点解决家具和门口附近的导航停滞、前沿候选可达性以及覆盖范围不足。实验地图和指标留存在本地 `results/stage8/mapping-smoke4/`，该目录按项目规则不提交到 Git。
+
 ## 阶段6门口静止源先导
 
 ```bash

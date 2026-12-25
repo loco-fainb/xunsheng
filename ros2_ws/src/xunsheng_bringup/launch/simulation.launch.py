@@ -28,8 +28,9 @@ def _make_actions(context):
     bridge_config = robot_share / 'config' / 'gz_bridge.yaml'
 
     mappings = {
-        'odom_source': 'ground_truth',
-        'enable_lidar': 'true',
+        'odom_source': value('odom_source'),
+        'enable_lidar': value('enable_lidar'),
+        'enable_acoustic_echo': value('enable_acoustic_echo'),
         'enable_ranges': 'false',
         'enable_tof': 'false',
         'enable_cameras': 'false',
@@ -111,6 +112,9 @@ def generate_launch_description() -> LaunchDescription:
             DeclareLaunchArgument('x_pose', default_value='7.15'),
             DeclareLaunchArgument('y_pose', default_value='5.50'),
             DeclareLaunchArgument('yaw_pose', default_value='1.5708'),
+            DeclareLaunchArgument('odom_source', default_value='ground_truth'),
+            DeclareLaunchArgument('enable_lidar', default_value='true'),
+            DeclareLaunchArgument('enable_acoustic_echo', default_value='false'),
             OpaqueFunction(function=_make_actions),
         ]
     )
