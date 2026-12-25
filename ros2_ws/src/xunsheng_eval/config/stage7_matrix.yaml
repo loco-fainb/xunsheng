@@ -1,0 +1,75 @@
+version: 2
+name: stage7_formal_160
+frozen: true
+expected_total: 160
+minimum_free_gib: 8.0
+max_attempts: 2
+runner: scripts/run_experiment_trial.sh
+require_clean_worktree: true
+
+# A block seed is shared by every paired policy in that block. Geometry and
+# activity are deliberately not encoded into the seed so policy comparisons
+# receive identical stochastic streams wherever the observation IDs align.
+block_seeds:
+  '1': 20270101
+  '2': 20270102
+  '3': 20270103
+  '4': 20270104
+  '5': 20270105
+  '6': 20270106
+  '7': 20270107
+  '8': 20270108
+
+experiments:
+  - group: core
+    geometries: [door, corner]
+    activity_patterns: [short_silence, long_silence]
+    block_ids: [1, 2, 3, 4, 5, 6, 7, 8]
+    strategies: [passive_bearing, fixed_route, observability]
+  - group: ablation
+    geometries: [door, corner]
+    activity_patterns: [short_silence, long_silence]
+    block_ids: [1, 2, 3, 4]
+    strategies:
+      - ablation_no_position_conditioning
+      - ablation_no_activity_model
+  - group: moving
+    geometries: [door, corner]
+    activity_patterns: [short_silence, long_silence]
+    block_ids: [1, 2, 3, 4]
+    strategies: [passive_bearing, observability]
+
+# These are frozen task definitions, not observability calibration records.
+# Holdout-labelled sources never enter the development-only map generator.
+blocks:
+  core: &static_blocks
+    door:
+      '1': {scenario: static_door_development, start: {x: 7.15, y: 5.50, yaw: 1.5708}}
+      '2': {scenario: static_door_holdout, start: {x: 9.48, y: 6.08, yaw: 0.0}}
+      '3': {scenario: static_door_development_alt, start: {x: 8.62, y: 5.98, yaw: 1.5708}}
+      '4': {scenario: static_door_holdout_alt, start: {x: 4.88, y: 5.02, yaw: 1.5708}}
+      '5': {scenario: static_door_development, start: {x: 8.73, y: 6.48, yaw: 3.1416}}
+      '6': {scenario: static_door_holdout, start: {x: 9.52, y: 7.72, yaw: -1.5708}}
+      '7': {scenario: static_door_development_alt, start: {x: 9.48, y: 6.08, yaw: 1.5708}}
+      '8': {scenario: static_door_holdout_alt, start: {x: 7.15, y: 5.50, yaw: 3.1416}}
+    corner:
+      '1': {scenario: static_corner_development, start: {x: 7.98, y: 3.32, yaw: 1.5708}}
+      '2': {scenario: static_corner_holdout, start: {x: 7.15, y: 5.50, yaw: 3.1416}}
+      '3': {scenario: static_corner_development_alt, start: {x: 9.52, y: 7.72, yaw: -1.5708}}
+      '4': {scenario: static_corner_holdout_alt, start: {x: 8.62, y: 5.98, yaw: -1.5708}}
+      '5': {scenario: static_corner_development, start: {x: 9.48, y: 6.08, yaw: -1.5708}}
+      '6': {scenario: static_corner_holdout, start: {x: 4.88, y: 5.02, yaw: -1.5708}}
+      '7': {scenario: static_corner_development_alt, start: {x: 8.73, y: 6.48, yaw: -1.5708}}
+      '8': {scenario: static_corner_holdout_alt, start: {x: 7.98, y: 3.32, yaw: -1.5708}}
+  ablation: *static_blocks
+  moving:
+    door:
+      '1': {scenario: moving_door_extension, moving_source: true, start: {x: 7.15, y: 5.50, yaw: 1.5708}}
+      '2': {scenario: moving_door_extension, moving_source: true, start: {x: 8.73, y: 6.48, yaw: 3.1416}}
+      '3': {scenario: moving_door_extension, moving_source: true, start: {x: 3.82, y: 3.48, yaw: 1.5708}}
+      '4': {scenario: moving_door_extension, moving_source: true, start: {x: 8.62, y: 5.98, yaw: 3.1416}}
+    corner:
+      '1': {scenario: moving_corner_extension, moving_source: true, start: {x: 7.15, y: 5.50, yaw: -1.5708}}
+      '2': {scenario: moving_corner_extension, moving_source: true, start: {x: 9.52, y: 7.72, yaw: -1.5708}}
+      '3': {scenario: moving_corner_extension, moving_source: true, start: {x: 4.88, y: 5.02, yaw: 0.0}}
+      '4': {scenario: moving_corner_extension, moving_source: true, start: {x: 8.73, y: 6.48, yaw: -1.5708}}

@@ -1,0 +1,50 @@
+version: 2
+name: stage6_cross_scene_paired_smoke
+frozen: true
+expected_total: 8
+minimum_free_gib: 1.5
+max_attempts: 2
+runner: scripts/run_experiment_trial.sh
+require_clean_worktree: false
+
+# Engineering validation only. These trials exercise the formal policy loop,
+# but they are not members of the frozen 160-trial formal experiment.
+block_seeds:
+  '1': 20261217
+
+experiments:
+  - group: cross_static
+    geometries: [door_holdout, corner_development, corner_holdout]
+    activity_patterns: [short_silence]
+    block_ids: [1]
+    strategies: [passive_bearing, observability]
+  - group: cross_moving
+    geometries: [corner]
+    activity_patterns: [short_silence]
+    block_ids: [1]
+    strategies: [passive_bearing, observability]
+
+blocks:
+  cross_static:
+    door_holdout:
+      '1':
+        scenario: static_door_holdout
+        start: {x: 9.48, y: 6.08, yaw: 0.0}
+        deadline_s: 90.0
+    corner_development:
+      '1':
+        scenario: static_corner_development
+        start: {x: 7.98, y: 3.32, yaw: 1.5708}
+        deadline_s: 90.0
+    corner_holdout:
+      '1':
+        scenario: static_corner_holdout
+        start: {x: 7.15, y: 5.50, yaw: 3.1416}
+        deadline_s: 90.0
+  cross_moving:
+    corner:
+      '1':
+        scenario: moving_corner_extension
+        moving_source: true
+        start: {x: 7.15, y: 5.50, yaw: -1.5708}
+        deadline_s: 90.0

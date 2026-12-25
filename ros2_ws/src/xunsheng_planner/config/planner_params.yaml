@@ -3,12 +3,53 @@ strategy: observability
 decision_period_s: 0.5
 arrival_tolerance_m: 0.30
 listen_duration_s: 2.0
+max_consecutive_listens_at_candidate: 2
 wait_duration_s: 2.0
 wait_activity_threshold: 0.25
+# Development-only threshold for speech in three consecutive settled windows.
+silent_approach_min_probability: 0.40
 rotate_threshold_rad: 0.45
-nominal_linear_speed_mps: 0.30
+transit:
+  # Match Nav2's desired_linear_vel and rotate_to_heading_angular_vel.
+  linear_speed_mps: 0.20
+  angular_speed_rps: 0.60
+  approach_overhead_s: 1.0
 nominal_angular_speed_rps: 0.50
+robot_radius_m: 0.182  # Circumscribed radius including the front bumper facets.
+preferred_clearance_m: 0.25
+path_query_wall_timeout_s: 12.0
+viewpoints:
+  grid_spacing_m: 0.5
+  minimum_clearance_m: 0.15
+  max_path_queries: 8
+  separation_m: 0.65
+  recent_visits: 3
+  passive_step_m: 1.5
+  posterior_scale_m: 0.8
+  arrival_listen_s: 4.5
+  bearing_history_s: 4.0
+  opposite_offset_m: 0.55
+  opposite_scale_m: 0.35
+  moving:
+    # Allow 2 s to settle and obtain a fix, then two further 0.5 s windows.
+    confirmation_reserve_s: 3.0
+    approach_tolerance_m: 0.15
+    pair_radius_m: 0.8
+    pair_mass_min: 0.35
+    support_posterior_min: 0.65
+    arrival_mass_weight: 0.75
+    refresh_age_s: 1.0
+    search_listen_s: 3.0
+    # Optional development experiment. Does not grant pair priority.
+    full_listen_after_short_trip: false
+    adaptive_listen_cap_s: 0.0
+    adaptive_listen_respects_evidence_age: false
+    transit_penalty_per_s: 0.025
+    revisit_penalty: 0.10
+    passive_step_m: 0.85
 weights:
+  proximity: 0.5
+  opposite_view: 0.55
   time: 0.004
   path: 0.025
   risk: 0.20

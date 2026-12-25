@@ -53,7 +53,7 @@
   direction: GZ_TO_ROS
 
 # gz topic subscribed to by DiffDrive plugin
-- ros_topic_name: "cmd_vel"
+- ros_topic_name: "drive/guarded_cmd_vel"
   gz_topic_name: "cmd_vel"
   ros_type_name: "geometry_msgs/msg/Twist"
   gz_type_name: "gz.msgs.Twist"
@@ -77,6 +77,12 @@
 #   link  "base_footprint" - the canonical root after fixed-joint lumping
 # The world must also load gz-sim-contact-system or these stay silent (see
 # urdf/plugins.xacro). 若改动碰撞顺序，需按该文件注释里的命令重新生成名字。
+- ros_topic_name: "chassis/contact"
+  gz_topic_name: "/world/semnav_apartment/model/xunsheng_robot/link/base_footprint/sensor/chassis_contact/contact"
+  ros_type_name: "ros_gz_interfaces/msg/Contacts"
+  gz_type_name: "gz.msgs.Contacts"
+  direction: GZ_TO_ROS
+
 - ros_topic_name: "bumper_left/contact"
   gz_topic_name: "/world/semnav_apartment/model/xunsheng_robot/link/base_footprint/sensor/bumper_left/contact"
   ros_type_name: "ros_gz_interfaces/msg/Contacts"

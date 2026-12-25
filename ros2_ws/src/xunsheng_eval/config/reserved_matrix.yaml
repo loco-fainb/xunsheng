@@ -1,0 +1,34 @@
+# Independent static evaluation. All five arms run on the same revision.
+version: 2
+name: reserved_static_80
+frozen: true
+expected_total: 80
+minimum_free_gib: 8.0
+max_attempts: 2
+runner: scripts/run_experiment_trial.sh
+require_clean_worktree: true
+block_seeds: {'1': 730001, '2': 730002, '3': 730003, '4': 730004}
+experiments:
+  - group: core
+    geometries: [door, corner]
+    activity_patterns: [short_silence, long_silence]
+    block_ids: [1, 2, 3, 4]
+    strategies: [passive_bearing, fixed_route, observability]
+  - group: ablation
+    geometries: [door, corner]
+    activity_patterns: [short_silence, long_silence]
+    block_ids: [1, 2, 3, 4]
+    strategies: [ablation_no_position_conditioning, ablation_no_activity_model]
+blocks:
+  core: &static_blocks
+    door:
+      '1': {scenario: static_door_reserved_1, start: &a {x: 7.15, y: 5.50, yaw: 1.5708}}
+      '2': {scenario: static_door_reserved_2, start: *a}
+      '3': {scenario: static_door_reserved_1, start: &b {x: 8.73, y: 6.48, yaw: 3.1416}}
+      '4': {scenario: static_door_reserved_2, start: *b}
+    corner:
+      '1': {scenario: static_corner_reserved_1, start: *a}
+      '2': {scenario: static_corner_reserved_2, start: *a}
+      '3': {scenario: static_corner_reserved_1, start: *b}
+      '4': {scenario: static_corner_reserved_2, start: *b}
+  ablation: *static_blocks

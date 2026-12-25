@@ -1,0 +1,78 @@
+# Stage 6 only. Two independent engineering seeds per scenario and strategy.
+# All policies share the same start and schedule in each smoke block.
+version: 2
+name: stage6_release_smoke
+frozen: true
+expected_total: 88
+minimum_free_gib: 8.0
+max_attempts: 2
+runner: scripts/run_experiment_trial.sh
+require_clean_worktree: true
+block_seeds:
+  '1': 620001
+  '2': 620002
+  '3': 620003
+  '4': 620004
+  '5': 620005
+  '6': 620006
+  '7': 620007
+  '8': 620008
+experiments:
+  - group: core
+    geometries: [corner, door]
+    activity_patterns: [short_silence]
+    block_ids: [1, 2, 3, 4]
+    strategies: [passive_bearing, fixed_route, observability]
+  - group: core
+    geometries: [corner, door]
+    activity_patterns: [long_silence]
+    block_ids: [5, 6, 7, 8]
+    strategies: [passive_bearing, fixed_route, observability]
+  - group: ablation
+    geometries: [corner, door]
+    activity_patterns: [short_silence]
+    block_ids: [1, 2, 3, 4]
+    strategies: [ablation_no_position_conditioning, ablation_no_activity_model]
+  - group: ablation
+    geometries: [corner, door]
+    activity_patterns: [long_silence]
+    block_ids: [5, 6, 7, 8]
+    strategies: [ablation_no_position_conditioning, ablation_no_activity_model]
+  - group: moving
+    geometries: [corner, door]
+    activity_patterns: [short_silence]
+    block_ids: [1]
+    strategies: [passive_bearing, observability]
+  - group: moving
+    geometries: [corner, door]
+    activity_patterns: [long_silence]
+    block_ids: [2]
+    strategies: [passive_bearing, observability]
+blocks:
+  core: &static
+    door:
+      '1': {scenario: static_door_development, start: {x: 7.15, y: 5.5, yaw: 1.5708}, deadline_s: 24.0}
+      '2': {scenario: static_door_holdout, start: {x: 9.48, y: 6.08, yaw: 0.0}, deadline_s: 24.0}
+      '3': {scenario: static_door_development_alt, start: {x: 8.62, y: 5.98, yaw: 1.5708}, deadline_s: 24.0}
+      '4': {scenario: static_door_holdout_alt, start: {x: 4.88, y: 5.02, yaw: 1.5708}, deadline_s: 24.0}
+      '5': {scenario: static_door_development, start: {x: 7.15, y: 5.5, yaw: 1.5708}, deadline_s: 24.0}
+      '6': {scenario: static_door_holdout, start: {x: 9.48, y: 6.08, yaw: 0.0}, deadline_s: 24.0}
+      '7': {scenario: static_door_development_alt, start: {x: 8.62, y: 5.98, yaw: 1.5708}, deadline_s: 24.0}
+      '8': {scenario: static_door_holdout_alt, start: {x: 4.88, y: 5.02, yaw: 1.5708}, deadline_s: 24.0}
+    corner:
+      '1': {scenario: static_corner_development, start: {x: 7.98, y: 3.32, yaw: 1.5708}, deadline_s: 24.0}
+      '2': {scenario: static_corner_holdout, start: {x: 7.15, y: 5.5, yaw: 3.1416}, deadline_s: 24.0}
+      '3': {scenario: static_corner_development_alt, start: {x: 9.52, y: 7.72, yaw: -1.5708}, deadline_s: 24.0}
+      '4': {scenario: static_corner_holdout_alt, start: {x: 8.62, y: 5.98, yaw: -1.5708}, deadline_s: 24.0}
+      '5': {scenario: static_corner_development, start: {x: 7.98, y: 3.32, yaw: 1.5708}, deadline_s: 24.0}
+      '6': {scenario: static_corner_holdout, start: {x: 7.15, y: 5.5, yaw: 3.1416}, deadline_s: 24.0}
+      '7': {scenario: static_corner_development_alt, start: {x: 9.52, y: 7.72, yaw: -1.5708}, deadline_s: 24.0}
+      '8': {scenario: static_corner_holdout_alt, start: {x: 8.62, y: 5.98, yaw: -1.5708}, deadline_s: 24.0}
+  ablation: *static
+  moving:
+    door:
+      '1': {scenario: moving_door_extension, moving_source: true, start: {x: 7.15, y: 5.5, yaw: 1.5708}, deadline_s: 24.0}
+      '2': {scenario: moving_door_extension, moving_source: true, start: {x: 8.73, y: 6.48, yaw: 3.1416}, deadline_s: 24.0}
+    corner:
+      '1': {scenario: moving_corner_extension, moving_source: true, start: {x: 7.15, y: 5.5, yaw: -1.5708}, deadline_s: 24.0}
+      '2': {scenario: moving_corner_extension, moving_source: true, start: {x: 9.52, y: 7.72, yaw: -1.5708}, deadline_s: 24.0}

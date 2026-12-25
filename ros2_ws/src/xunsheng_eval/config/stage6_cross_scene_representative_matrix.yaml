@@ -1,0 +1,34 @@
+version: 2
+name: stage6_cross_scene_multiview_threshold_representative
+frozen: true
+expected_total: 2
+minimum_free_gib: 1.5
+max_attempts: 2
+runner: scripts/run_experiment_trial.sh
+require_clean_worktree: false
+
+# Engineering validation only. This pair checks both sides of the 0.45 m
+# multi-view gate without replacing or selectively rerunning the eight-trial
+# cross-scene batch: a recoverable corner case and a prior door false stop.
+block_seeds:
+  '1': 20261217
+
+experiments:
+  - group: cross_static
+    geometries: [corner_development, door_holdout]
+    activity_patterns: [short_silence]
+    block_ids: [1]
+    strategies: [observability]
+
+blocks:
+  cross_static:
+    corner_development:
+      '1':
+        scenario: static_corner_development
+        start: {x: 7.98, y: 3.32, yaw: 1.5708}
+        deadline_s: 90.0
+    door_holdout:
+      '1':
+        scenario: static_door_holdout
+        start: {x: 9.48, y: 6.08, yaw: 0.0}
+        deadline_s: 90.0

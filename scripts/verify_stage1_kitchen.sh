@@ -47,13 +47,13 @@ cleanup() {
 trap cleanup EXIT
 
 for _ in $(seq 1 150); do
-  if ros2 lifecycle get /bt_navigator 2>/dev/null | rg -q active; then
+  if timeout 5 ros2 lifecycle get /bt_navigator 2>/dev/null | rg -q '^active \[3\]$'; then
     break
   fi
   sleep 1
 done
 
-if ! ros2 lifecycle get /bt_navigator 2>/dev/null | rg -q active; then
+if ! timeout 5 ros2 lifecycle get /bt_navigator 2>/dev/null | rg -q '^active \[3\]$'; then
   echo "Nav2 did not become active" >&2
   tail -n 320 "$stack_log" >&2
   exit 1

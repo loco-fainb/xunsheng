@@ -1,7 +1,7 @@
 <?xml version="1.0" ?>
 <!--
   三室一厅一卫一厨住宅场景 —— 由 config/apartment.yaml 自动生成，请勿手工编辑。
-  重新生成： ros2 run semnav_bringup generate_world.py --layout <yaml> ...
+  重新生成： ros2 run semnav_bringup generate_world.py （指定布局文件）
   生成器同时输出语义真值清单（物体类别 + 精确位姿），供 Phase 2 评测使用。
 -->
 <sdf version="1.8">

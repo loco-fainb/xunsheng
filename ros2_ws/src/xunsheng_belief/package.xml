@@ -9,8 +9,10 @@
 
   <depend>rclpy</depend>
   <depend>geometry_msgs</depend>
+  <depend>tf2_ros</depend>
   <depend>xunsheng_interfaces</depend>
   <depend>xunsheng_observability</depend>
+  <depend>xunsheng_acoustics</depend>
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>python3-yaml</exec_depend>

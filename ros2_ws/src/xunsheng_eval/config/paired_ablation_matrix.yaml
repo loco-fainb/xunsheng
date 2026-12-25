@@ -1,0 +1,46 @@
+version: 2
+name: paired_ablation_48
+frozen: true
+expected_total: 48
+minimum_free_gib: 8.0
+max_attempts: 2
+runner: scripts/run_experiment_trial.sh
+require_clean_worktree: true
+
+# A block seed is shared by every paired policy in that block. Geometry and
+# activity are deliberately not encoded into the seed so policy comparisons
+# receive identical stochastic streams wherever the observation IDs align.
+block_seeds:
+  '1': 20270101
+  '2': 20270102
+  '3': 20270103
+  '4': 20270104
+
+# Independent validation. Re-run the reference under the same code as both treatments.
+experiments:
+  - group: core
+    geometries: [door, corner]
+    activity_patterns: [short_silence, long_silence]
+    block_ids: [1, 2, 3, 4]
+    strategies: [observability]
+  - group: ablation
+    geometries: [door, corner]
+    activity_patterns: [short_silence, long_silence]
+    block_ids: [1, 2, 3, 4]
+    strategies: [ablation_no_position_conditioning, ablation_no_activity_model]
+
+# These are frozen task definitions, not observability calibration records.
+# Holdout-labelled sources never enter the development-only map generator.
+blocks:
+  core: &static_blocks
+    door:
+      '1': {scenario: static_door_development, start: {x: 7.15, y: 5.50, yaw: 1.5708}}
+      '2': {scenario: static_door_holdout, start: {x: 9.48, y: 6.08, yaw: 0.0}}
+      '3': {scenario: static_door_development_alt, start: {x: 8.62, y: 5.98, yaw: 1.5708}}
+      '4': {scenario: static_door_holdout_alt, start: {x: 4.88, y: 5.02, yaw: 1.5708}}
+    corner:
+      '1': {scenario: static_corner_development, start: {x: 7.98, y: 3.32, yaw: 1.5708}}
+      '2': {scenario: static_corner_holdout, start: {x: 7.15, y: 5.50, yaw: 3.1416}}
+      '3': {scenario: static_corner_development_alt, start: {x: 9.52, y: 7.72, yaw: -1.5708}}
+      '4': {scenario: static_corner_holdout_alt, start: {x: 8.62, y: 5.98, yaw: -1.5708}}
+  ablation: *static_blocks

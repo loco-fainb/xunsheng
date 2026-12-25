@@ -12,6 +12,9 @@ activity_patterns:
   long_silence:
     - {active: true, duration_s: 8.0}
     - {active: false, duration_s: 12.0}
+  pilot_door_long_silence:
+    - {active: true, duration_s: 18.0}
+    - {active: false, duration_s: 12.0}
 
 scenarios:
   static_door_development:
@@ -20,10 +23,52 @@ scenarios:
     position: {x: 4.32, y: 6.82, z: 0.75}
     activity_pattern: short_silence
 
+  static_door_development_long:
+    source_id: 1
+    motion: static
+    position: {x: 4.32, y: 6.82, z: 0.75}
+    activity_pattern: pilot_door_long_silence
+
   static_door_holdout:
     source_id: 2
     motion: static
     position: {x: 12.78, y: 6.13, z: 0.75}
+    activity_pattern: long_silence
+
+  static_door_development_alt:
+    source_id: 4
+    motion: static
+    position: {x: 9.52, y: 7.72, z: 0.75}
+    activity_pattern: short_silence
+
+  static_door_holdout_alt:
+    source_id: 5
+    motion: static
+    position: {x: 3.58, y: 5.73, z: 0.75}
+    activity_pattern: long_silence
+
+  static_corner_development:
+    source_id: 6
+    motion: static
+    position: {x: 8.62, y: 5.98, z: 0.75}
+    activity_pattern: short_silence
+
+  static_corner_development_alt:
+    source_id: 7
+    motion: static
+    position: {x: 7.98, y: 3.32, z: 0.75}
+    activity_pattern: short_silence
+
+  static_corner_holdout:
+    source_id: 8
+    motion: static
+    position: {x: 3.82, y: 3.48, z: 0.75}
+    activity_pattern: long_silence
+
+  static_corner_holdout_alt:
+    source_id: 9
+    motion: static
+    position: {x: 7.68, y: -0.62, z: 0.75}
     activity_pattern: long_silence
 
   moving_extension:
@@ -35,4 +80,48 @@ scenarios:
       - {x: 8.62, y: 5.98, z: 0.75}
       - {x: 7.98, y: 3.32, z: 0.75}
       - {x: 4.88, y: 5.02, z: 0.75}
+    activity_pattern: short_silence
+
+  moving_door_extension:
+    source_id: 10
+    motion: moving
+    speed_mps: 0.35
+    loop: ping_pong
+    waypoints:
+      - {x: 4.32, y: 6.82, z: 0.75}
+      - {x: 4.88, y: 5.02, z: 0.75}
+      - {x: 3.58, y: 5.73, z: 0.75}
+    activity_pattern: short_silence
+
+  moving_corner_extension:
+    source_id: 11
+    motion: moving
+    speed_mps: 0.35
+    loop: ping_pong
+    waypoints:
+      - {x: 8.62, y: 5.98, z: 0.75}
+      - {x: 7.98, y: 3.32, z: 0.75}
+      - {x: 9.48, y: 6.08, z: 0.75}
+    activity_pattern: short_silence
+
+  # Evaluation only. No map construction, engineering runs or tuning.
+  static_door_reserved_1:
+    source_id: 12
+    motion: static
+    position: {x: 3.0, y: 7.0, z: 0.75}
+    activity_pattern: short_silence
+  static_door_reserved_2:
+    source_id: 13
+    motion: static
+    position: {x: 11.0, y: 5.0, z: 0.75}
+    activity_pattern: short_silence
+  static_corner_reserved_1:
+    source_id: 14
+    motion: static
+    position: {x: 2.5, y: 3.5, z: 0.75}
+    activity_pattern: short_silence
+  static_corner_reserved_2:
+    source_id: 15
+    motion: static
+    position: {x: 6.0, y: 0.5, z: 0.75}
     activity_pattern: short_silence

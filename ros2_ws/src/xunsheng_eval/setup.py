@@ -6,7 +6,7 @@ package_name = 'xunsheng_eval'
 
 setup(
     name=package_name,
-    version='0.0.0',
+    version='0.1.0',
     packages=find_packages(exclude=['test']),
     data_files=[
         ('share/ament_index/resource_index/packages',
@@ -29,6 +29,12 @@ setup(
         'console_scripts': [
             'short_navigation_check = xunsheng_eval.short_navigation_check:main',
             'navigation_baseline = xunsheng_eval.navigation_baseline:main',
+            'door_trial = xunsheng_eval.door_trial:main',
+            'pilot_nav_start = xunsheng_eval.pilot_nav_start:main',
+            'trial_evaluator = xunsheng_eval.trial_evaluator:main',
+            'batch_runner = xunsheng_eval.batch_runner:main',
+            'experiment_trial = xunsheng_eval.experiment_trial:main',
+            'analyze_experiments = xunsheng_eval.analysis:main',
         ],
     },
 )

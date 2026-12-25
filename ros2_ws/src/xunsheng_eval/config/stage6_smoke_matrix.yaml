@@ -1,0 +1,12 @@
+version: 1
+name: stage6_dynamic_smoke_matrix
+minimum_free_gib: 2.0
+max_attempts: 2
+
+cases:
+  - name: door_normal_smoke
+    mode: normal
+    seeds: [20261204]
+  - name: door_timeout_smoke
+    mode: timeout
+    seeds: [20261204]

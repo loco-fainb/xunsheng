@@ -1,0 +1,26 @@
+version: 2
+name: stage6_moving_support_paired
+frozen: true
+expected_total: 4
+minimum_free_gib: 1.5
+max_attempts: 2
+runner: scripts/run_experiment_trial.sh
+require_clean_worktree: false
+block_seeds:
+  '1': 20261217
+  '2': 20261218
+experiments:
+  - group: cross_moving
+    geometries: [corner]
+    activity_patterns: [short_silence]
+    block_ids: [1, 2]
+    strategies: [passive_bearing, observability]
+blocks:
+  cross_moving:
+    corner:
+      '1': &moving_corner
+        scenario: moving_corner_extension
+        moving_source: true
+        start: {x: 7.15, y: 5.50, yaw: -1.5708}
+        deadline_s: 90.0
+      '2': *moving_corner

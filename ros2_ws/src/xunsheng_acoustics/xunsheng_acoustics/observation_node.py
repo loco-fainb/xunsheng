@@ -1,11 +1,13 @@
 """ROS node converting simulation truth and odometry into public observations."""
 
+from collections import deque
 import math
 from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
 from nav_msgs.msg import Odometry
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from xunsheng_interfaces.msg import AcousticObservation, AcousticPeak
 from xunsheng_interfaces.msg import SoundSourceState
@@ -31,6 +33,7 @@ class ObservationNode(Node):
         self.declare_parameter('config_file', str(default_config))
         self.declare_parameter('map_yaml', str(default_map))
         self.declare_parameter('seed', -1)
+        self.declare_parameter('synchronized_trial', False)
 
         config_path = Path(self.get_parameter('config_file').value)
         with config_path.open(encoding='utf-8') as stream:
@@ -47,6 +50,15 @@ class ObservationNode(Node):
         self._stationary_s = 0.0
         self._observation_id = 0
         self._period_s = 1.0 / float(config['observation_rate_hz'])
+        self._synchronized = self.get_parameter('synchronized_trial').value
+        self._slot_stride = round(self._period_s * 10)
+        if self._synchronized and (
+            self._slot_stride < 1 or not math.isclose(self._slot_stride, self._period_s * 10)
+        ):
+            raise ValueError('synchronized acoustic windows must be multiples of 100 ms')
+        self._odom_history = deque(maxlen=120)
+        self._pending_sources = deque()
+        self._last_slot = -1
         self._linear_threshold = float(
             config['stationary_linear_threshold_mps']
         )
@@ -55,22 +67,58 @@ class ObservationNode(Node):
         )
 
         self.create_subscription(
-            SoundSourceState, '/sound_source/truth', self._source_callback, 10
+            SoundSourceState, '/sound_source/truth', self._source_callback, 50
         )
-        self.create_subscription(Odometry, '/odom', self._odom_callback, 10)
+        self.create_subscription(Odometry, '/odom', self._odom_callback, 60)
         self._publisher = self.create_publisher(
             AcousticObservation, '/acoustic/observation', 10
         )
-        self._timer = self.create_timer(self._period_s, self._publish)
+        if not self._synchronized:
+            self._timer = self.create_timer(self._period_s, self._publish)
         self.get_logger().info(
             f'Acoustic model seed={self._model.seed}; map={self.get_parameter("map_yaml").value}'
         )
 
     def _source_callback(self, message):
         self._source = message
+        if not self._synchronized or message.sequence_id % self._slot_stride:
+            return
+        if message.sequence_id <= self._last_slot:
+            return
+        self._last_slot = message.sequence_id
+        self._pending_sources.append(message)
+        self._flush_sources()
+
+    def _flush_sources(self):
+        # A delayed odometry callback may still deliver a causal sample.
+        # Never use a future pose, change the scheduled stamp or renumber a gap.
+        while self._pending_sources:
+            source = self._pending_sources[0]
+            stamp = self._stamp_ns(source)
+            odom = next(
+                (item for item in reversed(self._odom_history)
+                 if 0 <= stamp - self._stamp_ns(item) <= 250_000_000),
+                None,
+            )
+            if odom is None:
+                if self._stamp_ns(self._source) - stamp < 1_000_000_000:
+                    return
+                self.get_logger().error(f'No causal odometry at {stamp} ns')
+            else:
+                self._sample(source, odom, source.sequence_id // self._slot_stride,
+                             source.header.stamp)
+            self._pending_sources.popleft()
 
     def _odom_callback(self, message):
         self._odometry = message
+        if self._synchronized:
+            self._odom_history.append(message)
+            self._flush_sources()
+
+    @staticmethod
+    def _stamp_ns(message):
+        stamp = message.header.stamp
+        return stamp.sec * 10**9 + stamp.nanosec
 
     @staticmethod
     def _yaw(quaternion):
@@ -85,8 +133,13 @@ class ObservationNode(Node):
     def _publish(self):
         if self._source is None or self._odometry is None:
             return
-        pose = self._odometry.pose.pose
-        twist = self._odometry.twist.twist
+        self._sample(self._source, self._odometry, self._observation_id,
+                     self.get_clock().now().to_msg())
+        self._observation_id += 1
+
+    def _sample(self, source, odometry, observation_id, stamp):
+        pose = odometry.pose.pose
+        twist = odometry.twist.twist
         linear_speed = math.hypot(twist.linear.x, twist.linear.y)
         angular_speed = abs(twist.angular.z)
         if (
@@ -98,7 +151,7 @@ class ObservationNode(Node):
             self._stationary_s = 0.0
 
         robot_xy = (pose.position.x, pose.position.y)
-        source_xy = (self._source.position.x, self._source.position.y)
+        source_xy = (source.position.x, source.position.y)
         features = self._geometry.features(robot_xy, source_xy)
         absolute_bearing = math.atan2(
             source_xy[1] - robot_xy[1],
@@ -108,9 +161,9 @@ class ObservationNode(Node):
             absolute_bearing - self._yaw(pose.orientation)
         )
         sample = self._model.sample(
-            self._observation_id,
+            observation_id,
             features,
-            self._source.active,
+            source.active,
             relative_bearing,
             linear_speed,
             angular_speed,
@@ -118,9 +171,9 @@ class ObservationNode(Node):
         )
 
         message = AcousticObservation()
-        message.header.stamp = self.get_clock().now().to_msg()
+        message.header.stamp = stamp
         message.header.frame_id = 'base_link'
-        message.observation_id = self._observation_id
+        message.observation_id = observation_id
         message.detected = sample.detected
         message.quality = sample.quality
         message.listen_duration_s = self._period_s
@@ -133,7 +186,6 @@ class ObservationNode(Node):
             peak_message.confidence = peak.confidence
             message.peaks.append(peak_message)
         self._publisher.publish(message)
-        self._observation_id += 1
 
 
 def main(args=None):
@@ -141,11 +193,12 @@ def main(args=None):
     node = ObservationNode()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':

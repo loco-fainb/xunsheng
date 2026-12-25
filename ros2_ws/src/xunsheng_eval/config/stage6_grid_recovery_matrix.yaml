@@ -1,0 +1,9 @@
+version: 1
+name: stage6_grid_recovery_validation
+minimum_free_gib: 2.0
+max_attempts: 2
+
+cases:
+  - name: door_grid_recovery
+    mode: grid
+    seeds: [20261203, 20261204]

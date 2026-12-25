@@ -115,9 +115,11 @@ setsid xvfb-run -a -s "-screen 0 1280x1024x24" \
   > logs/stage5/navigation_stack.log 2>&1 &
 navigation_group=$!
 executor_group=''
+path_group=''
 cleanup_navigation() {
   local groups=("$navigation_group")
   if [[ -n "$executor_group" ]]; then groups+=("$executor_group"); fi
+  if [[ -n "$path_group" ]]; then groups+=("$path_group"); fi
   stop_groups "${groups[@]}"
 }
 trap cleanup_navigation EXIT
@@ -132,7 +134,7 @@ wait_active() {
   local node="$1"
   local attempts="$2"
   for _ in $(seq 1 "$attempts"); do
-    if ros2 lifecycle get "/$node" 2>/dev/null | rg -q 'active'; then
+    if timeout 5 ros2 lifecycle get "/$node" 2>/dev/null | rg -q '^active \[3\]$'; then
       return 0
     fi
     sleep 1
@@ -159,10 +161,32 @@ if ! timeout 300 ros2 run xunsheng_planner navigation_check \
   exit 1
 fi
 
+stop_groups "$executor_group"
+executor_group=''
+# The preceding motion ends at the corridor. Keep live TF and AMCL from
+# racing the probe's fixed start pose. Nav2 receives an explicit map start.
+setsid ros2 run xunsheng_planner policy_node --ros-args \
+  -r /amcl_pose:=/stage5_probe/pose -r /tf:=/stage5_probe/tf \
+  -r /tf_static:=/stage5_probe/tf_static \
+  -p observability_map:="$map_file" -p strategy:=observability \
+  -p require_nav2_paths:=true \
+  -p grid_map:="$project_root/existing_map/apartment_v9_furnished_map.yaml" \
+  > logs/stage5/path_policy.log 2>&1 &
+path_group=$!
+ros2 run xunsheng_planner interface_check --check-paths \
+  --observability-map "$map_file" --timeout 30 \
+  --output "$project_root/results/stage5/nav2_path_cost.json" \
+  --ros-args -r /amcl_pose:=/stage5_probe/pose \
+  > logs/stage5/nav2_path_cost.log
+# The chosen route can have zero risk. Check that narrow alternatives have
+# an estimated footprint clearance between zero and the preferred 0.25 m.
+rg -q 'Nav2 path estimates: .*clearance=0\.(0[0-9]{2}|1[0-9]{2}|2[0-4][0-9])m' \
+  logs/stage5/path_policy.log
+
 cleanup_navigation
 trap - EXIT
 if pgrep -g "$navigation_group" >/dev/null 2>&1 \
-    || pgrep -g "$executor_group" >/dev/null 2>&1; then
+    || pgrep -g "$path_group" >/dev/null 2>&1; then
   echo "Stage 5 left residual processes" >&2
   exit 1
 fi

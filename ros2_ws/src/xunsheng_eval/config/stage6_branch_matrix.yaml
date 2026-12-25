@@ -1,0 +1,45 @@
+# Stage 6 integration only. Use separate seeds and the existing 24 s smoke deadline.
+version: 2
+name: stage6_branch_integration
+frozen: true
+expected_total: 14
+minimum_free_gib: 1.5
+max_attempts: 2
+runner: scripts/run_experiment_trial.sh
+require_clean_worktree: false
+block_seeds:
+  '1': 20261220
+  '2': 20261221
+experiments:
+  - group: core
+    geometries: [door]
+    activity_patterns: [long_silence]
+    block_ids: [1, 2]
+    strategies: [passive_bearing, fixed_route, observability]
+  - group: ablation
+    geometries: [door]
+    activity_patterns: [long_silence]
+    block_ids: [1, 2]
+    strategies: [ablation_no_position_conditioning, ablation_no_activity_model]
+  - group: moving
+    geometries: [door]
+    activity_patterns: [long_silence]
+    block_ids: [1, 2]
+    strategies: [passive_bearing, observability]
+blocks:
+  core: &static
+    door:
+      '1': &static_door
+        scenario: static_door_development
+        start: {x: 7.15, y: 5.50, yaw: 1.5708}
+        deadline_s: 24.0
+      '2': *static_door
+  ablation: *static
+  moving:
+    door:
+      '1': &moving_door
+        scenario: moving_door_extension
+        moving_source: true
+        start: {x: 7.15, y: 5.50, yaw: 1.5708}
+        deadline_s: 24.0
+      '2': *moving_door

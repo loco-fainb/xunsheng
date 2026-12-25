@@ -1,0 +1,25 @@
+# Engineering replay of the failed bathroom approach, followed by a fresh seed.
+# Never merge these rows into the original 160 or the reserved evaluation.
+version: 2
+name: stage6_bathroom_contact_regression
+frozen: true
+expected_total: 6
+minimum_free_gib: 8.0
+max_attempts: 2
+runner: scripts/run_experiment_trial.sh
+require_clean_worktree: false
+block_seeds: {'4': 20270104, '5': 740001}
+experiments:
+  - group: cross_static
+    geometries: [door]
+    activity_patterns: [short_silence]
+    block_ids: [4, 5]
+    strategies: [passive_bearing, fixed_route, observability]
+blocks:
+  cross_static:
+    door:
+      '4': &bathroom
+        scenario: static_door_holdout_alt
+        start: {x: 4.88, y: 5.02, yaw: 1.5708}
+        deadline_s: 180.0
+      '5': *bathroom

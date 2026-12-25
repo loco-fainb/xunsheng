@@ -112,14 +112,21 @@ def run_checks(config):
         raise AssertionError('moving transition did not preserve mass')
     if np.count_nonzero(moving_position > 1e-12) <= 1:
         raise AssertionError('moving transition did not diffuse position')
-    if np.count_nonzero(static_position > 1e-12) != 1:
-        raise AssertionError('static transition diffused position')
+    rejuvenation = float(config.get(
+        'static_position_rejuvenation_probability', 0.0
+    ))
+    if static_position[0] < 1.0 - rejuvenation:
+        raise AssertionError('static robust transition moved excessive mass')
+    if not math.isclose(float(static_position.sum()), 1.0, abs_tol=1e-12):
+        raise AssertionError('static robust transition did not preserve mass')
     report['movement'] = {
         'total_probability': float(moving_filter.belief.sum()),
         'nonzero_position_count': int(
             np.count_nonzero(moving_position > 1e-12)
         ),
         'source_cell_probability': float(moving_position[0]),
+        'static_source_cell_probability': float(static_position[0]),
+        'static_rejuvenation_probability': rejuvenation,
     }
     return {'passed': True, 'checks': report}
 

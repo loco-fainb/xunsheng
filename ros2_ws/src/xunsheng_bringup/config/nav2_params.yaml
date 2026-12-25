@@ -57,6 +57,8 @@ amcl:
 
 bt_navigator:
   ros__parameters:
+    # Milliseconds for the action handshake on the software-rendered VM.
+    default_server_timeout: 200
     global_frame: map
     robot_base_frame: base_link
     transform_tolerance: 0.1
@@ -152,7 +154,7 @@ controller_server:
     #
     # RPP 是几何跟踪器：直接跟踪路径上 lookahead 处的 carrot 点，不存在
     # "候选轨迹打分取最小代价"这一环，因此没有"原地不动即最优"的退化解。
-    # 本走廊车道净空实测 0.30~0.35 m（> 机器人半径 0.1745 m），几何上是通的，
+    # 本走廊车道净空实测 0.30~0.35 m（> 含保险杠半径 0.182 m），几何上是通的，
     # 换控制器即可解决；几何本身不是问题。
     # ─────────────────────────────────────────────────────────────────────
     FollowPath:
@@ -211,13 +213,13 @@ local_costmap:
       width: 3
       height: 3
       resolution: 0.02
-      robot_radius: 0.1745
+      robot_radius: 0.182
       plugins: ["obstacle_layer", "voxel_layer", "inflation_layer"]
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         # Tight for a vacuum: it should hug walls/furniture to clean edges, not
         # balloon away from them. inflation_radius just above the inscribed radius
-        # (robot_radius 0.1745) with a steep cost falloff.
+        # (robot_radius 0.182) with a steep cost falloff.
         inflation_radius: 0.20
         cost_scaling_factor: 5.0
       obstacle_layer:
@@ -262,7 +264,7 @@ global_costmap:
       global_frame: map
       robot_base_frame: base_link
       transform_tolerance: 0.3
-      robot_radius: 0.1745
+      robot_radius: 0.182
       resolution: 0.05
       track_unknown_space: true
       plugins: ["static_layer", "obstacle_layer", "voxel_layer", "inflation_layer"]
@@ -306,10 +308,9 @@ global_costmap:
         transform_tolerance: 0.3
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        # Tight for a vacuum: it should hug walls/furniture to clean edges, not
-        # balloon away from them. inflation_radius just above the inscribed radius
-        # (robot_radius 0.1745) with a steep cost falloff.
-        inflation_radius: 0.20
+        # Give NavFn several 5 cm cells of graded cost beyond the bumper.
+        # Prefer the centre of narrow doorways before the local collision check.
+        inflation_radius: 0.40
         cost_scaling_factor: 5.0
       always_send_full_costmap: true
 
@@ -407,7 +408,7 @@ waypoint_follower:
 
 collision_monitor:
   ros__parameters:
-    enabled: false
+    enabled: true
     base_frame_id: "base_footprint"
     odom_frame_id: "odom"
     cmd_vel_in_topic: "cmd_vel_smoothed"
@@ -422,12 +423,13 @@ collision_monitor:
     polygons: ["PolygonStop", "PolygonSlow", "FootprintApproach"]
     PolygonStop:
       type: "circle"
-      radius: 0.1
+      # 0.182 m bumper envelope plus 18 mm for near-contact braking.
+      radius: 0.20
       action_type: "stop"
       min_points: 4
       visualize: true
       polygon_pub_topic: "polygon_stop"
-      enabled: false
+      enabled: true
     PolygonSlow:
       type: "polygon"
       points: "[[0.1, 0.1], [0.1, -0.1], [-0.1, -0.1], [-0.1, 0.1]]"

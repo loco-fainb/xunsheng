@@ -114,6 +114,13 @@
        to the scoped name /world/<world>/model/<model>/link/base_footprint/sensor/
        <sensor>/contact, which config/gz_bridge.yaml bridges verbatim. -->
   <gazebo reference="base_link">
+    <sensor name="chassis_contact" type="contact">
+      <always_on>true</always_on>
+      <update_rate>50</update_rate>
+      <contact>
+        <collision>base_footprint_fixed_joint_lump__base_link_collision</collision>
+      </contact>
+    </sensor>
     <sensor name="bumper_left" type="contact">
       <always_on>true</always_on>
       <update_rate>50</update_rate>

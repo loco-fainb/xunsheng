@@ -1,0 +1,26 @@
+# Stage 6 only. Full static deadline, independent paired development seeds.
+version: 2
+name: stage6_static_long_integration
+frozen: true
+expected_total: 6
+minimum_free_gib: 1.5
+max_attempts: 2
+runner: scripts/run_experiment_trial.sh
+require_clean_worktree: false
+block_seeds:
+  '1': 20261222
+  '2': 20261223
+experiments:
+  - group: core
+    geometries: [door]
+    activity_patterns: [long_silence]
+    block_ids: [1, 2]
+    strategies: [passive_bearing, fixed_route, observability]
+blocks:
+  core:
+    door:
+      '1': &static_door
+        scenario: static_door_development
+        start: {x: 7.15, y: 5.50, yaw: 1.5708}
+        deadline_s: 180.0
+      '2': *static_door

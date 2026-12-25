@@ -1,0 +1,24 @@
+version: 2
+name: stage6_evidence_smoke
+frozen: true
+expected_total: 2
+minimum_free_gib: 1.5
+max_attempts: 2
+runner: scripts/run_experiment_trial.sh
+require_clean_worktree: false
+block_seeds:
+  '1': 20261219
+experiments:
+  - group: cross_moving
+    geometries: [corner]
+    activity_patterns: [short_silence]
+    block_ids: [1]
+    strategies: [passive_bearing, observability]
+blocks:
+  cross_moving:
+    corner:
+      '1':
+        scenario: moving_corner_extension
+        moving_source: true
+        start: {x: 7.15, y: 5.50, yaw: -1.5708}
+        deadline_s: 24.0

@@ -1,14 +1,18 @@
 """Execute unified search actions using timers, velocity, and Nav2."""
 
 from collections import deque
+import math
 
 from action_msgs.msg import GoalStatus
-from geometry_msgs.msg import PoseWithCovarianceStamped, Twist
+from geometry_msgs.msg import Pose, PoseWithCovarianceStamped, Twist
 from nav2_msgs.action import NavigateToPose
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from rclpy.time import Time
+from std_srvs.srv import Trigger
+from tf2_ros import Buffer, TransformException, TransformListener
 from xunsheng_interfaces.msg import ActionDecision, ActionExecution
 
 from .policies import wrap_angle
@@ -32,6 +36,27 @@ def rotation_command(current_yaw, target_yaw, maximum_speed, tolerance):
     return command, False
 
 
+class NavigationProgress:
+    """Bound a stalled goal across repeated internal Nav2 recoveries."""
+
+    def __init__(self, timeout_s=30.0, movement_m=0.10):
+        self.timeout_s = timeout_s
+        self.movement_m = movement_m
+        self.last_progress_s = 0.0
+        self.anchor = None
+
+    def stalled(self, elapsed_s, position):
+        """Use displacement in the localized map frame, never source truth."""
+        if position is not None:
+            point = position.x, position.y
+            if self.anchor is None:
+                self.anchor = point
+            elif math.dist(self.anchor, point) >= self.movement_m:
+                self.anchor = point
+                self.last_progress_s = elapsed_s
+        return elapsed_s - self.last_progress_s >= self.timeout_s
+
+
 class ActionExecutor(Node):
     """Serialize action decisions and report their execution lifecycle."""
 
@@ -47,9 +72,13 @@ class ActionExecutor(Node):
             self.get_parameter('rotation_tolerance_rad').value
         )
         self._pose = None
+        self._tf_buffer = Buffer()
+        self._tf_listener = TransformListener(self._tf_buffer, self)
         self._current = None
         self._start_nanoseconds = 0
         self._nav_goal_handle = None
+        self._stopped = False
+        self._stalled = False
         self._seen_ids = set()
         self._seen_order = deque(maxlen=1024)
         self._execution_publisher = self.create_publisher(
@@ -79,13 +108,30 @@ class ActionExecutor(Node):
             NavigateToPose,
             '/navigate_to_pose',
         )
+        self.create_service(Trigger, '/action/stop', self._stop)
         self.create_timer(
             float(self.get_parameter('control_period_s').value),
             self._control_callback,
         )
+        self.create_timer(0.1, self._refresh_pose)
 
     def _pose_callback(self, message):
         self._pose = message.pose.pose
+
+    def _refresh_pose(self):
+        """Use map TF when AMCL's pose topic is delayed or unavailable."""
+        try:
+            transform = self._tf_buffer.lookup_transform(
+                'map', 'base_footprint', Time()
+            ).transform
+        except TransformException:
+            return
+        pose = Pose()
+        pose.position.x = transform.translation.x
+        pose.position.y = transform.translation.y
+        pose.position.z = transform.translation.z
+        pose.orientation = transform.rotation
+        self._pose = pose
 
     def _remember(self, decision_id):
         if len(self._seen_order) == self._seen_order.maxlen:
@@ -117,6 +163,11 @@ class ActionExecutor(Node):
         if message.decision_id in self._seen_ids:
             return
         self._remember(message.decision_id)
+        if self._stopped:
+            self._publish_execution(
+                message, ActionExecution.CANCELED, 'executor stopped'
+            )
+            return
         self._publish_execution(
             message,
             ActionExecution.ACCEPTED,
@@ -147,6 +198,8 @@ class ActionExecutor(Node):
             self._start_navigation(message)
 
     def _start_navigation(self, decision):
+        self._progress = NavigationProgress()
+        self._stalled = False
         if not self._navigation.wait_for_server(timeout_sec=0.1):
             self._finish(
                 ActionExecution.FAILED,
@@ -184,6 +237,8 @@ class ActionExecutor(Node):
                 completed,
             )
         )
+        if self._stopped or self._stalled:
+            self._cancel_navigation()
 
     def _navigation_result(self, decision_id, future):
         if self._current is None or self._current.decision_id != decision_id:
@@ -193,8 +248,12 @@ class ActionExecutor(Node):
         except Exception as error:
             self._finish(ActionExecution.FAILED, f'Nav2 result error: {error}')
             return
-        if result.status == GoalStatus.STATUS_SUCCEEDED:
+        if self._stalled:
+            self._finish(ActionExecution.FAILED, 'navigation stalled for 30 seconds')
+        elif result.status == GoalStatus.STATUS_SUCCEEDED and not self._stopped:
             self._finish(ActionExecution.SUCCEEDED, 'Nav2 goal reached')
+        elif result.status == GoalStatus.STATUS_SUCCEEDED:
+            self._finish(ActionExecution.CANCELED, 'goal ended during stop')
         elif result.status == GoalStatus.STATUS_CANCELED:
             self._finish(ActionExecution.CANCELED, 'Nav2 goal canceled')
         else:
@@ -207,7 +266,14 @@ class ActionExecutor(Node):
         if self._current is None:
             return
         action_type = self._current.action_type
-        if action_type in (ActionDecision.LISTEN, ActionDecision.WAIT):
+        if action_type == ActionDecision.NAVIGATE and not self._stopped:
+            position = self._pose.position if self._pose is not None else None
+            if not self._stalled and self._progress.stalled(self._elapsed(), position):
+                self._stalled = True
+                self._velocity_publisher.publish(Twist())
+                if self._nav_goal_handle is not None:
+                    self._cancel_navigation()
+        elif action_type in (ActionDecision.LISTEN, ActionDecision.WAIT):
             if self._elapsed() >= max(0.0, self._current.duration_s):
                 self._finish(ActionExecution.SUCCEEDED, 'duration completed')
         elif action_type == ActionDecision.ROTATE and self._pose is not None:
@@ -231,6 +297,30 @@ class ActionExecutor(Node):
                 twist = Twist()
                 twist.angular.z = command
                 self._velocity_publisher.publish(twist)
+
+    def _stop(self, request, response):
+        response.success = True
+        if self._stopped:
+            return response
+        self._stopped = True
+        self._velocity_publisher.publish(Twist())
+        if self._current is not None:
+            if self._current.action_type == ActionDecision.NAVIGATE:
+                if self._nav_goal_handle is not None:
+                    self._cancel_navigation()
+            else:
+                self._finish(ActionExecution.CANCELED, 'task stopped')
+        return response
+
+    def _cancel_navigation(self):
+        future = self._nav_goal_handle.cancel_goal_async()
+        future.add_done_callback(self._on_cancel_response)
+
+    def _on_cancel_response(self, future):
+        try:
+            future.result()
+        except Exception as error:  # ROS future propagates transport failures.
+            self.get_logger().error(f'Nav2 cancel transport error: {error}')
 
     def _finish(self, status, reason):
         if self._current is None:

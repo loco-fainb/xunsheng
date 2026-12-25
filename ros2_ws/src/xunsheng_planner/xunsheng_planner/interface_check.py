@@ -18,9 +18,10 @@ from .model import ObservabilityTable
 class InterfaceProbe(Node):
     """Publish estimator inputs and record one complete action lifecycle."""
 
-    def __init__(self, table):
+    def __init__(self, table, check_paths=False):
         super().__init__('stage5_interface_check')
         self._table = table
+        self._check_paths = check_paths
         self.decision = None
         self.statuses = []
         self.terminal_pose = None
@@ -83,8 +84,16 @@ class InterfaceProbe(Node):
             point.x = float(x_value)
             point.y = float(y_value)
             belief.positions.append(point)
-        belief.silent_probabilities = [0.9 / count] * count
-        belief.active_probabilities = [0.1 / count] * count
+        active = 0.85 if self._check_paths else 0.1
+        belief.silent_probabilities = [(1 - active) / count] * count
+        belief.active_probabilities = [active / count] * count
+        if self._check_paths:
+            # A uniform belief can now favour listening at a nearby grid cell.
+            # Exercise a real route to a distinct development neighbourhood.
+            index = self._table.source_names.index('source_corridor_dev')
+            belief.active_probabilities = [
+                active if i == index else 0.0 for i in range(count)
+            ]
         self._belief_publisher.publish(belief)
 
 
@@ -93,9 +102,10 @@ def main():
     parser.add_argument('--observability-map', required=True)
     parser.add_argument('--output', required=True)
     parser.add_argument('--timeout', type=float, default=12.0)
+    parser.add_argument('--check-paths', action='store_true')
     options = parser.parse_args(remove_ros_args(args=sys.argv)[1:])
     rclpy.init(args=sys.argv)
-    node = InterfaceProbe(ObservabilityTable(options.observability_map))
+    node = InterfaceProbe(ObservabilityTable(options.observability_map), options.check_paths)
     discovery_started = time.monotonic()
     while time.monotonic() - discovery_started < 5.0:
         rclpy.spin_once(node, timeout_sec=0.1)
@@ -114,8 +124,11 @@ def main():
     while time.monotonic() - started < options.timeout:
         node.publish_inputs()
         rclpy.spin_once(node, timeout_sec=0.1)
+        if options.check_paths and node.decision is not None:
+            break
         if ActionExecution.SUCCEEDED in node.statuses:
             break
+    decision = node.decision
     report = {
         'passed': (
             node.decision is not None
@@ -136,6 +149,22 @@ def main():
         'execution_statuses': node.statuses,
         'terminal_pose': node.terminal_pose,
     }
+    if options.check_paths:
+        if decision is None:
+            report['passed'] = False
+        else:
+            direct = ((decision.target_pose.position.x - 7.15)**2
+                      + (decision.target_pose.position.y - 5.50)**2)**0.5
+            report.update({
+                'path_length_m': decision.expected_path_cost,
+                'direct_distance_m': direct,
+                'risk': decision.expected_risk_cost,
+                'passed': (
+                    decision.action_type == ActionDecision.NAVIGATE
+                    and decision.expected_path_cost > direct + 0.01
+                    and 0.0 <= decision.expected_risk_cost <= 1.0
+                ),
+            })
     output = Path(options.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')

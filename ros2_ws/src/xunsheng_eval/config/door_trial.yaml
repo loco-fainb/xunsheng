@@ -1,0 +1,18 @@
+# Stage 6 development smoke test for static_door_development.
+scenario: static_door_development
+seed: 20261203
+start: {x: 7.15, y: 5.50, yaw: 1.5708}
+observer: {x: 4.47, y: 6.69, yaw: 2.885}
+grid_pilot:
+  observer: {x: 3.85, y: 6.95, yaw: -0.3}
+  intermediate_listen_s: 7.0
+listen_s: 2.0
+deadline_s: 90.0
+confirmation:
+  radius_m: 0.8
+  posterior_threshold: 0.65
+  evidence_threshold: 0.60
+  consecutive_windows: 3
+  max_window_gap_s: 0.85
+  max_linear_speed_mps: 0.03
+  max_angular_speed_rps: 0.05

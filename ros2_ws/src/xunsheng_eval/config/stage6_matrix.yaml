@@ -1,0 +1,21 @@
+version: 1
+name: stage6_door_pilot_matrix
+minimum_free_gib: 2.0
+max_attempts: 2
+
+# Stage 6 is deliberately a small, unfrozen engineering matrix.  Every case
+# uses two paired seeds so startup, synchronization, stopping, and replay are
+# exercised repeatedly before the formal experiment matrix is frozen.
+cases:
+  - name: door_normal
+    mode: normal
+    seeds: [20261203, 20261204]
+  - name: door_long_silence
+    mode: long-silence
+    seeds: [20261203, 20261204]
+  - name: door_timeout
+    mode: timeout
+    seeds: [20261203, 20261204]
+  - name: door_grid
+    mode: grid
+    seeds: [20261203, 20261204]

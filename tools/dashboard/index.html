@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>寻声 · 实验监控</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap row">
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#155ae5"/><path d="M7 17v3m5-9v14m6-19v24m6-17v10m5-7v4" stroke="white" stroke-linecap="round" stroke-width="2.5"/></svg>寻声 <span>实验监控</span></div>
+  <div class="row controls"><span id="service">正在连接</span><span id="clock"></span><button id="refresh" title="立即刷新" aria-label="立即刷新">↻</button></div>
+</div></header>
+<main class="wrap">
+  <div id="error" role="alert" hidden></div>
+  <div class="row title"><div><h1>运行概览</h1><div class="sub" id="subtitle">读取本地批次</div></div>
+    <nav aria-label="选择批次"><button id="formal">正式实验</button><button id="smoke">工程联调</button></nav>
+  </div>
+  <section id="overview" class="panel"></section>
+  <div class="workspace">
+    <section class="panel map">
+      <div class="row pad"><div><h2 id="trial">声源搜索</h2><div class="sub" id="detail"></div></div>
+      <button id="follow">跟随当前</button></div>
+      <div class="stage"><canvas id="canvas" width="999" height="834" aria-label="机器人轨迹与声源位置后验概率"></canvas>
+        <div id="phase"></div><div id="legend"><span>机器人</span><span>声源估计</span></div>
+        <div id="empty">等待观测</div>
+      </div>
+      <div class="row playback"><button id="play" aria-label="播放或暂停回放">▶</button><input type="range" aria-label="观测窗" min="0" max="0" id="seek" value="0"><output id="elapsed">—</output></div>
+      <div id="evidence" class="sub"></div><div id="feedback" class="sub"></div>
+    </section>
+    <aside>
+      <section class="panel pad"><div class="row"><h2>策略表现</h2><select id="group" aria-label="对照组">
+        <option value="core">核心组</option><option value="moving">移动组</option>
+        <option value="ablation">消融组</option></select></div>
+        <div class="sub" id="paired"></div><div id="strategies"></div></section>
+      <section class="panel pad"><div class="row"><h2>单次耗时</h2><span class="sub">实际用时中位数</span></div><div id="timing"></div></section>
+      <section class="panel pad"><div class="row"><h2>运行诊断</h2><span class="sub" id="verification"></span></div><div id="diagnostics"></div><div id="system"></div></section>
+    </aside>
+  </div>
+  <section class="panel records">
+    <div class="row pad"><h2>试次记录</h2><div class="row controls">
+      <select aria-label="策略" id="filter"></select>
+      <select aria-label="结果" id="status"><option value="">全部状态</option><option value="RUNNING">运行中</option><option value="PASSED">已确认</option><option value="TIMEOUT">超时</option><option value="FAILED">其他任务失败</option><option value="issue">需检查</option><option value="PENDING">待执行</option></select>
+    </div></div>
+    <div class="scroll"><table><thead><tr><th>编号</th><th>场景</th><th>策略</th><th>种子</th><th>状态</th><th>仿真秒</th><th>行程 m</th><th>最小净空 m</th><th>回放</th></tr></thead><tbody id="trials"></tbody></table></div>
+    <div class="row pages"><span id="count"></span><div class="controls row"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div></div>
+  </section>
+  <footer>每 10 秒更新 · 只读本地记录 · 概率图按当前窗口峰值归一化，未使用仿真真值</footer>
+</main>
+</body></html>

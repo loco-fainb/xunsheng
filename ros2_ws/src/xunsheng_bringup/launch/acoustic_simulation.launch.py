@@ -29,9 +29,11 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'scenario', default_value='static_door_development'
         ),
+        DeclareLaunchArgument('activity_pattern', default_value=''),
         DeclareLaunchArgument('seed', default_value='20261203'),
         DeclareLaunchArgument('map', default_value=str(DEFAULT_MAP)),
         DeclareLaunchArgument('use_sim_time', default_value='false'),
+        DeclareLaunchArgument('synchronized_trial', default_value='false'),
         Node(
             package='xunsheng_sim',
             executable='source_truth_node',
@@ -39,7 +41,11 @@ def generate_launch_description():
             parameters=[{
                 'config_file': str(source_config),
                 'scenario': LaunchConfiguration('scenario'),
+                'activity_pattern': LaunchConfiguration('activity_pattern'),
                 'use_sim_time': LaunchConfiguration('use_sim_time'),
+                'synchronized_trial': ParameterValue(
+                    LaunchConfiguration('synchronized_trial'), value_type=bool
+                ),
             }],
         ),
         Node(
@@ -51,6 +57,9 @@ def generate_launch_description():
                 'map_yaml': LaunchConfiguration('map'),
                 'seed': ParameterValue(LaunchConfiguration('seed'), value_type=int),
                 'use_sim_time': LaunchConfiguration('use_sim_time'),
+                'synchronized_trial': ParameterValue(
+                    LaunchConfiguration('synchronized_trial'), value_type=bool
+                ),
             }],
         ),
     ])

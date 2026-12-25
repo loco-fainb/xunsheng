@@ -50,7 +50,7 @@ wait_active() {
   local node="$1"
   local attempts="$2"
   for _ in $(seq 1 "$attempts"); do
-    if ros2 lifecycle get "/$node" 2>/dev/null | rg -q 'active'; then
+    if timeout 5 ros2 lifecycle get "/$node" 2>/dev/null | rg -q '^active \[3\]$'; then
       return 0
     fi
     sleep 1

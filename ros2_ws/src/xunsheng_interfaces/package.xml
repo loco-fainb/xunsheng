@@ -2,7 +2,7 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>xunsheng_interfaces</name>
-  <version>0.0.0</version>
+  <version>0.1.0</version>
   <description>Stable ROS 2 message contracts for the Xunsheng active acoustic search system.</description>
   <maintainer email="3410266386@qq.com">rufus-dargon</maintainer>
   <license>Apache-2.0</license>

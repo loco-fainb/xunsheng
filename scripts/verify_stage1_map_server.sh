@@ -37,15 +37,15 @@ cleanup() {
 trap cleanup EXIT
 
 for _ in $(seq 1 40); do
-  state="$(ros2 lifecycle get /map_server 2>/dev/null || true)"
-  if [[ "$state" == *"active"* ]]; then
+  state="$(timeout 5 ros2 lifecycle get /map_server 2>/dev/null || true)"
+  if [[ "$state" == 'active [3]' ]]; then
     break
   fi
   sleep 0.25
 done
 
-state="$(ros2 lifecycle get /map_server 2>/dev/null || true)"
-if [[ "$state" != *"active"* ]]; then
+state="$(timeout 5 ros2 lifecycle get /map_server 2>/dev/null || true)"
+if [[ "$state" != 'active [3]' ]]; then
   echo "map_server did not become active" >&2
   sed -n '1,200p' "$log_file" >&2
   exit 1

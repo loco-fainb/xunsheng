@@ -1,0 +1,28 @@
+version: 1
+evaluation_version: 2
+active_window_metrics: true
+record_replay_bag: true
+recapture:
+  limit_s: 6.0
+  progress_m: 0.10
+deadline_s: 180.0
+# Limit moving-target evidence to roughly one short navigation and listening cycle.
+moving_max_support_age_s: 12.0
+confirmation:
+  radius_m: 0.8
+  posterior_threshold: 0.65
+  require_robot_posterior: true
+  evidence_threshold: 0.60
+  consecutive_windows: 3
+  max_window_gap_s: 0.85
+  max_linear_speed_mps: 0.03
+  max_angular_speed_rps: 0.05
+  minimum_viewpoints: 2
+  viewpoint_separation_m: 0.45
+  minimum_bearing_change_rad: 1.5707963267948966
+  max_support_age_s: 20.0
+safety:
+  contact_merge_s: 0.10
+  max_sample_gap_s: 0.75
+  robot_radius_m: 0.182
+  lidar_offset_m: 0.0745

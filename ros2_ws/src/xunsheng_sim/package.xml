@@ -2,12 +2,13 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>xunsheng_sim</name>
-  <version>0.0.0</version>
+  <version>0.1.0</version>
   <description>Gazebo worlds and local model assets for Xunsheng.</description>
   <maintainer email="3410266386@qq.com">rufus-dargon</maintainer>
   <license>Apache-2.0</license>
 
   <depend>rclpy</depend>
+  <depend>builtin_interfaces</depend>
   <depend>geometry_msgs</depend>
   <depend>nav_msgs</depend>
   <depend>std_msgs</depend>
