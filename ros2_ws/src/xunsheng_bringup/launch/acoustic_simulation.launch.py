@@ -34,6 +34,9 @@ def generate_launch_description():
         DeclareLaunchArgument('map', default_value=str(DEFAULT_MAP)),
         DeclareLaunchArgument('use_sim_time', default_value='false'),
         DeclareLaunchArgument('synchronized_trial', default_value='false'),
+        DeclareLaunchArgument('world_origin_x', default_value='0.0'),
+        DeclareLaunchArgument('world_origin_y', default_value='0.0'),
+        DeclareLaunchArgument('world_origin_yaw', default_value='0.0'),
         Node(
             package='xunsheng_sim',
             executable='source_truth_node',
@@ -45,6 +48,15 @@ def generate_launch_description():
                 'use_sim_time': LaunchConfiguration('use_sim_time'),
                 'synchronized_trial': ParameterValue(
                     LaunchConfiguration('synchronized_trial'), value_type=bool
+                ),
+                'world_origin_x': ParameterValue(
+                    LaunchConfiguration('world_origin_x'), value_type=float
+                ),
+                'world_origin_y': ParameterValue(
+                    LaunchConfiguration('world_origin_y'), value_type=float
+                ),
+                'world_origin_yaw': ParameterValue(
+                    LaunchConfiguration('world_origin_yaw'), value_type=float
                 ),
             }],
         ),

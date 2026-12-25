@@ -5,6 +5,7 @@ from pathlib import Path
 from ament_index_python.packages import get_package_share_path
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -65,6 +66,7 @@ def generate_launch_description():
             'goal_standoff_m': 0.45,
             'map_settle_seconds': 12.0,
         }],
+        condition=IfCondition(LaunchConfiguration('enable_frontier_explorer')),
     )
     return LaunchDescription([
         DeclareLaunchArgument('x_pose', default_value='7.15'),
@@ -76,6 +78,7 @@ def generate_launch_description():
                               / 'acoustic_mapping' / 'online_map'),
         ),
         DeclareLaunchArgument('max_simulation_seconds', default_value='900.0'),
+        DeclareLaunchArgument('enable_frontier_explorer', default_value='true'),
         sim,
         TimerAction(period=10.0, actions=[slam]),
         TimerAction(period=18.0, actions=[navigation]),

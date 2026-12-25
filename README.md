@@ -88,6 +88,20 @@ bash scripts/verify_online_mapping.sh
 
 首轮建图联调的离线评分为参考已知区域覆盖率 47.7%、occupied IoU 0.273。复核发现前沿目标坐标曾错误翻转 `OccupancyGrid` 的行方向，现已修正并增加回归测试。修复后的第二轮 180 秒实验覆盖率为 56.0%，occupied IoU 为 0.339，free IoU 为 0.867。建图仍未达到高相似度目标，后续要重点解决家具和门口附近的导航停滞、前沿候选可达性以及覆盖范围不足。实验地图和指标留存在本地 `results/stage8/mapping-smoke4/`，该目录按项目规则不提交到 Git。
 
+### 阶段8B间歇声源闭环
+
+在线未知地图探索与声源接近闭环的阶段性实现、判据和限制见 [`active_search_stage2.md`](ros2_ws/src/xunsheng_mapping/docs/active_search_stage2.md)。启动方式如下：
+
+```bash
+xvfb-run -a -s "-screen 0 1280x1024x24" \
+  ros2 launch xunsheng_mapping active_acoustic_search.launch.py \
+  scenario:=static_door_development_long \
+  max_simulation_seconds:=900 \
+  map_output:=$PWD/results/stage8/active_search/online_map
+```
+
+寻源节点使用在线 `/map`、地图 TF 和 `/acoustic/observation`。概率观测仿真器内部读取 `propagation_map` 模拟墙体遮挡，该地图不传给小车控制节点。当前短联调确认组件能启动并导航，但尚未确认成功找到目标。
+
 ## 阶段6门口静止源先导
 
 ```bash

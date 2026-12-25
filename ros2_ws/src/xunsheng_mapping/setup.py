@@ -1,8 +1,9 @@
-from glob import glob
+from pathlib import Path
 
 from setuptools import find_packages, setup
 
 package_name = 'xunsheng_mapping'
+package_root = Path(__file__).resolve().parent
 
 setup(
     name=package_name,
@@ -11,9 +12,12 @@ setup(
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
-        ('share/' + package_name + '/launch', glob('launch/*.launch.py')),
-        ('share/' + package_name + '/config', glob('config/*.yaml')),
-        ('share/' + package_name + '/docs', glob('docs/*.md')),
+        ('share/' + package_name + '/launch', [str(path.relative_to(package_root)) for path in
+                                               package_root.glob('launch/*.launch.py')]),
+        ('share/' + package_name + '/config', [str(path.relative_to(package_root)) for path in
+                                               package_root.glob('config/*.yaml')]),
+        ('share/' + package_name + '/docs', [str(path.relative_to(package_root)) for path in
+                                             package_root.glob('docs/*.md')]),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -24,6 +28,7 @@ setup(
     entry_points={
         'console_scripts': [
             'frontier_explorer = xunsheng_mapping.frontier_explorer:main',
+            'active_seeker = xunsheng_mapping.active_seeker:main',
             'compare_maps = xunsheng_mapping.compare_maps:main',
         ],
     },

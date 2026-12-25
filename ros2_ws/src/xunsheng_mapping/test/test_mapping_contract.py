@@ -40,6 +40,15 @@ class TestMappingContract(unittest.TestCase):
         self.assertIn('active_acoustic_echo', xacro)
         self.assertIn('<topic>acoustic_echo_scan</topic>', xacro)
 
+    def test_active_seeker_consumes_estimates_not_source_truth(self):
+        launch = (ROOT / 'launch' / 'active_acoustic_search.launch.py').read_text()
+        seeker = (ROOT / 'xunsheng_mapping' / 'active_seeker.py').read_text()
+        self.assertIn("'/acoustic/observation'", seeker)
+        self.assertIn("'/map'", seeker)
+        self.assertNotIn("'/sound_source/truth'", seeker)
+        self.assertIn("'enable_frontier_explorer': 'false'", launch)
+        self.assertIn("'propagation_map'", launch)
+
 
 if __name__ == '__main__':
     unittest.main()

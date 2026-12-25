@@ -34,6 +34,17 @@ class ObservationNode(Node):
         self.declare_parameter('map_yaml', str(default_map))
         self.declare_parameter('seed', -1)
         self.declare_parameter('synchronized_trial', False)
+        # The robot odometry/map frame is local to its spawn pose, while source
+        # scenarios are expressed in Gazebo world coordinates. These values
+        # are used only inside the simulated sensor propagation model.
+        self.declare_parameter('world_origin_x', 0.0)
+        self.declare_parameter('world_origin_y', 0.0)
+        self.declare_parameter('world_origin_yaw', 0.0)
+        self._world_origin = (
+            float(self.get_parameter('world_origin_x').value),
+            float(self.get_parameter('world_origin_y').value),
+            float(self.get_parameter('world_origin_yaw').value),
+        )
 
         config_path = Path(self.get_parameter('config_file').value)
         with config_path.open(encoding='utf-8') as stream:
@@ -150,7 +161,11 @@ class ObservationNode(Node):
         else:
             self._stationary_s = 0.0
 
-        robot_xy = (pose.position.x, pose.position.y)
+        c0, s0 = math.cos(self._world_origin[2]), math.sin(self._world_origin[2])
+        robot_xy = (
+            self._world_origin[0] + c0 * pose.position.x - s0 * pose.position.y,
+            self._world_origin[1] + s0 * pose.position.x + c0 * pose.position.y,
+        )
         source_xy = (source.position.x, source.position.y)
         features = self._geometry.features(robot_xy, source_xy)
         absolute_bearing = math.atan2(
@@ -158,7 +173,7 @@ class ObservationNode(Node):
             source_xy[0] - robot_xy[0],
         )
         relative_bearing = wrap_angle(
-            absolute_bearing - self._yaw(pose.orientation)
+            absolute_bearing - (self._yaw(pose.orientation) + self._world_origin[2])
         )
         sample = self._model.sample(
             observation_id,
