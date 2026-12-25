@@ -9,6 +9,7 @@ from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
@@ -61,7 +62,9 @@ def generate_launch_description():
             'map_topic': '/map',
             'scan_topic': '/acoustic_echo_scan',
             'map_output': LaunchConfiguration('map_output'),
-            'max_simulation_seconds': LaunchConfiguration('max_simulation_seconds'),
+            'max_simulation_seconds': ParameterValue(
+                LaunchConfiguration('max_simulation_seconds'), value_type=float
+            ),
             'minimum_frontier_cells': 5,
             'goal_standoff_m': 0.45,
             'map_settle_seconds': 12.0,

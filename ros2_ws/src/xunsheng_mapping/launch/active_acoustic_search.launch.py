@@ -6,17 +6,22 @@ from ament_index_python.packages import get_package_share_path
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
-    EmitEvent,
     IncludeLaunchDescription,
     RegisterEventHandler,
+    Shutdown,
     TimerAction,
 )
 from launch.event_handlers import OnProcessExit
-from launch.events import Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+
+
+def _search_exited(event, context):
+    if context.is_shutdown:
+        return []
+    return [Shutdown(reason=f'Active search exited with code {event.returncode}')]
 
 
 def generate_launch_description():
@@ -65,7 +70,9 @@ def generate_launch_description():
         name='online_acoustic_source_seeker', output='screen',
         parameters=[{
             'use_sim_time': True,
-            'max_simulation_seconds': LaunchConfiguration('max_simulation_seconds'),
+            'max_simulation_seconds': ParameterValue(
+                LaunchConfiguration('max_simulation_seconds'), value_type=float
+            ),
             'map_output': LaunchConfiguration('map_output'),
             'found_radius_m': 0.9,
         }],
@@ -88,7 +95,7 @@ def generate_launch_description():
         RegisterEventHandler(
             OnProcessExit(
                 target_action=seeker,
-                on_exit=[EmitEvent(event=Shutdown(reason='active search completed'))],
+                on_exit=_search_exited,
             )
         ),
     ])

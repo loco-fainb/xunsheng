@@ -93,14 +93,10 @@ bash scripts/verify_online_mapping.sh
 在线未知地图探索与声源接近闭环的阶段性实现、判据和限制见 [`active_search_stage2.md`](ros2_ws/src/xunsheng_mapping/docs/active_search_stage2.md)。启动方式如下：
 
 ```bash
-xvfb-run -a -s "-screen 0 1280x1024x24" \
-  ros2 launch xunsheng_mapping active_acoustic_search.launch.py \
-  scenario:=static_door_development_long \
-  max_simulation_seconds:=900 \
-  map_output:=$PWD/results/stage8/active_search/online_map
+bash scripts/run_active_search.sh scenario:=static_door_development_long max_simulation_seconds:=900
 ```
 
-寻源节点使用在线 `/map`、地图 TF 和 `/acoustic/observation`。概率观测仿真器内部读取 `propagation_map` 模拟墙体遮挡，该地图不传给小车控制节点。当前短联调确认组件能启动并导航，但尚未确认成功找到目标。
+寻源节点使用在线 `/map`、地图 TF 和 `/acoustic/observation`。概率观测仿真器内部读取 `propagation_map` 模拟墙体遮挡，该地图不传给小车控制节点。一次 900 秒上限同配置运行揭示旧判据误报，估计误差约 2.78 m。加入主峰优先和独立侧视点复核后，一个同种子试次在 130.5 仿真秒确认找到目标，误差约 0.247 m。该次地图离线评分为覆盖率 56.48%、occupied IoU 0.308、free IoU 0.857。半米侧移定向复验未找到目标，在 218 仿真秒记录超时。摘要写入 `online_map.run.json`。
 
 ## 阶段6门口静止源先导
 

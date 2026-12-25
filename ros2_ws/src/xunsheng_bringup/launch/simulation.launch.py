@@ -4,16 +4,22 @@ import os
 
 from ament_index_python.packages import get_package_share_path
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, ExecuteProcess
 from launch.actions import OpaqueFunction, SetEnvironmentVariable
 from launch.actions import Shutdown
-from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 import xacro
 
 
 ROBOT_NAME = 'xunsheng_robot'
+
+
+def _required_process_exited(event, context):
+    """Stop on unexpected loss of Gazebo or the guard, once per launch."""
+    if not context.is_shutdown:
+        return [Shutdown(reason=f'{event.process_name} exited')]
+    return []
 
 
 def _make_actions(context):
@@ -46,11 +52,6 @@ def _make_actions(context):
     if existing_resources:
         resource_path += os.pathsep + existing_resources
 
-    gz_sim_launch = (
-        get_package_share_path('ros_gz_sim') / 'launch' / 'gz_sim.launch.py'
-    )
-    gz_args = f'-s -r -v 2 --render-engine ogre {world}'
-
     return [
         SetEnvironmentVariable('GZ_SIM_RESOURCE_PATH', resource_path),
         # All simulator and bridge processes run in this VM. Binding Gazebo
@@ -59,14 +60,18 @@ def _make_actions(context):
         SetEnvironmentVariable('GZ_IP', '127.0.0.1'),
         SetEnvironmentVariable('LIBGL_ALWAYS_SOFTWARE', '1'),
         SetEnvironmentVariable('GALLIUM_DRIVER', 'llvmpipe'),
-        IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(str(gz_sim_launch)),
-            launch_arguments={'gz_args': gz_args, 'on_exit_shutdown': 'true'}.items(),
+        # Track the server directly so launch sends SIGINT to Gazebo itself.
+        # The Jazzy gz_sim.launch.py shell wrapper can leave the server alive.
+        ExecuteProcess(
+            cmd=['gz', 'sim', '-s', '-r', '-v', '2', '--render-engine', 'ogre',
+                 str(world), '--force-version', '8'],
+            name='gazebo', output='screen', on_exit=_required_process_exited,
+            sigterm_timeout='15',
         ),
         Node(
             package='xunsheng_bringup',
             executable='drive_guard',
-            on_exit=Shutdown(reason='Drive guard exited'),
+            on_exit=_required_process_exited,
             output='screen',
             parameters=[{'use_sim_time': True}],
         ),
