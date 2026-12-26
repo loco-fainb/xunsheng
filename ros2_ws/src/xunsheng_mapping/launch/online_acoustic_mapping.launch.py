@@ -28,6 +28,7 @@ def generate_launch_description():
             'odom_source': 'robot_wheels',
             'enable_lidar': 'false',
             'enable_acoustic_echo': 'true',
+            'headless': LaunchConfiguration('headless'),
         }.items(),
     )
     slam = IncludeLaunchDescription(
@@ -82,6 +83,7 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument('max_simulation_seconds', default_value='900.0'),
         DeclareLaunchArgument('enable_frontier_explorer', default_value='true'),
+        DeclareLaunchArgument('headless', default_value='true'),
         sim,
         TimerAction(period=10.0, actions=[slam]),
         TimerAction(period=18.0, actions=[navigation]),

@@ -40,6 +40,7 @@ def generate_launch_description():
             'max_simulation_seconds': LaunchConfiguration('max_simulation_seconds'),
             'map_output': LaunchConfiguration('map_output'),
             'enable_frontier_explorer': 'false',
+            'headless': LaunchConfiguration('headless'),
         }.items(),
     )
     source = Node(
@@ -85,6 +86,10 @@ def generate_launch_description():
         DeclareLaunchArgument('activity_pattern', default_value=''),
         DeclareLaunchArgument('seed', default_value='20261225'),
         DeclareLaunchArgument('max_simulation_seconds', default_value='900.0'),
+        DeclareLaunchArgument(
+            'headless', default_value='true',
+            description='Run Gazebo server-only when true. Set false to show the GUI.',
+        ),
         DeclareLaunchArgument(
             'map_output', default_value=str(Path.home() / 'xunsheng' / 'results'
                                             / 'stage8' / 'active_search' / 'online_map'),

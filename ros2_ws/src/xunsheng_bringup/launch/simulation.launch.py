@@ -22,6 +22,18 @@ def _required_process_exited(event, context):
     return []
 
 
+def _gazebo_command(world, headless):
+    """Build a server-only or interactive Gazebo invocation."""
+    command = ['gz', 'sim']
+    if headless:
+        command.append('-s')
+    command.extend([
+        '-r', '-v', '2', '--render-engine', 'ogre', str(world),
+        '--force-version', '8',
+    ])
+    return command
+
+
 def _make_actions(context):
     def value(name):
         return context.perform_substitution(LaunchConfiguration(name))
@@ -46,6 +58,8 @@ def _make_actions(context):
     robot_description = xacro.process_file(
         str(robot_xacro), mappings=mappings
     ).toxml()
+    headless = value('headless').lower() == 'true'
+    gazebo_command = _gazebo_command(world, headless)
 
     existing_resources = os.environ.get('GZ_SIM_RESOURCE_PATH', '')
     resource_path = str(model_path)
@@ -63,8 +77,7 @@ def _make_actions(context):
         # Track the server directly so launch sends SIGINT to Gazebo itself.
         # The Jazzy gz_sim.launch.py shell wrapper can leave the server alive.
         ExecuteProcess(
-            cmd=['gz', 'sim', '-s', '-r', '-v', '2', '--render-engine', 'ogre',
-                 str(world), '--force-version', '8'],
+            cmd=gazebo_command,
             name='gazebo', output='screen', on_exit=_required_process_exited,
             sigterm_timeout='15',
         ),
@@ -120,6 +133,10 @@ def generate_launch_description() -> LaunchDescription:
             DeclareLaunchArgument('odom_source', default_value='ground_truth'),
             DeclareLaunchArgument('enable_lidar', default_value='true'),
             DeclareLaunchArgument('enable_acoustic_echo', default_value='false'),
+            DeclareLaunchArgument(
+                'headless', default_value='true',
+                description='Run Gazebo server-only when true. Set false for the GUI.',
+            ),
             OpaqueFunction(function=_make_actions),
         ]
     )

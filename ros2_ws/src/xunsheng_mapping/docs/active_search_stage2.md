@@ -17,10 +17,10 @@
 ## 运行
 
 ```bash
-bash scripts/run_active_search.sh scenario:=static_door_development_long max_simulation_seconds:=900
+bash scripts/run_active_search.sh gui scenario:=static_door_development_long max_simulation_seconds:=900
 ```
 
-脚本从项目根目录运行，自动选择根目录 `install/` 或 `ros2_ws/install/`，明确设置仿真传播地图并写独立 ROS 日志。若手工拆成多行，每条 source 命令必须在行尾结束，不能在 setup 文件路径后增加续行反斜杠。
+脚本从项目根目录运行，自动选择根目录 `install/` 或 `ros2_ws/install/`，明确设置仿真传播地图并写独立 ROS 日志。`gui` 会启动可见 Gazebo 窗口，省略 `gui` 时有 `DISPLAY` 也默认使用 GUI。无桌面或批量运行使用 `bash scripts/run_active_search.sh headless ...`。直接调用 launch 时传 `headless:=false`。若手工拆分 source 命令，每条必须在行尾结束，不能在 setup 文件路径后增加续行反斜杠。
 
 可以通过 `scenario`、`activity_pattern`、`seed`、`x_pose`、`y_pose` 和 `yaw_pose` 更换可复现实验条件。`propagation_map` 仅供观测仿真器使用。
 
